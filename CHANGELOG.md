@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1
+
+- Update the bundled URI parser to fast-uri 3.1.9.
+- Hide the Book Settings and Inherited Note Workflow shortcuts when the
+  reviewed catalog already contains the same Obsidian plugin. Offline
+  shortcuts explain when the current snapshot lacks reviewed evidence.
+
 ## 0.16.0
 
 - Find Arrange shared properties, Review and add defaults, and automatic

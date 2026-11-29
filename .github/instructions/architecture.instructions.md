@@ -70,8 +70,10 @@ requiring a Quartz connection. Return slips restore the catalog directly at
 the same expanded card, filters, scroll, and provider action. Keep Discover and
 Property order separate, filters visibly labeled, one body scroll area, and
 footer actions reachable. Details holds paths, evidence, and provider actions.
-Local development cards restore their initiating settings action too; keep their
-metadata separate from public provider review and installation evidence.
+Fallback owner shortcuts restore their initiating settings action. Hide each
+shortcut when the current catalog has reviewed Directory evidence for the same
+Obsidian plugin ID. Keep fallback metadata separate from public review and
+installation evidence.
 Parent suggestions check existence only. Read config, lock, and
 relevant manifests only after explicit connection, or a previously saved link.
 Validate the real content directory against the vault and require confirmation
