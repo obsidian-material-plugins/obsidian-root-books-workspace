@@ -1,6 +1,6 @@
 {
   "name": "obsidian-root-books-workspace",
-  "version": "0.15.2",
+  "version": "0.16.0",
   "description": "Obsidian coordinator for portable frontmatter settings, plugin watches, and Quartz workflows.",
   "main": "main.js",
   "type": "module",
@@ -14,6 +14,7 @@
     "format:write": "prettier . --write",
     "test": "node --import tsx --test tests/*.test.ts",
     "check": "npm run format && npm run typecheck && npm run lint && npm test",
+    "check:standalone": "node scripts/check-standalone.mjs",
     "version": "node version-bump.mjs && git add manifest.json versions.json"
   },
   "keywords": [
@@ -31,28 +32,34 @@
   },
   "homepage": "https://github.com/obsidian-material-plugins/obsidian-root-books-workspace",
   "pluginContracts": {
-    "book-structure": 2,
-    "book-appearance": 2
+    "companion-integration": 1,
+    "settings-note-convention": 1,
+    "property-descriptor": 1,
+    "compatible-plugin-registry": 1
   },
   "devDependencies": {
+    "@codemirror/state": "6.5.0",
+    "@codemirror/view": "6.38.6",
     "@eslint/js": "^9.39.4",
+    "@obsidian-material-plugins/obsidian-ui": "file:vendor/obsidian-material-plugins-obsidian-ui-0.1.1-preview.4.tgz",
     "@types/node": "^24.10.0",
     "esbuild": "^0.25.5",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-obsidianmd": "^0.4.0",
     "globals": "^17.6.0",
-    "obsidian": "latest",
+    "obsidian": "1.13.1",
     "prettier": "^3.6.2",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.59.1"
   },
   "engines": {
-    "node": ">=22",
+    "node": ">=22.15.0",
     "npm": ">=10.9.2"
   },
   "dependencies": {
+    "ajv": "8.20.0",
     "yaml": "^2.9.0"
   }
 }

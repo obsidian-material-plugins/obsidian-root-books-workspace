@@ -1,0 +1,43 @@
+{
+  "contract": "custom-sort-adapter/v1",
+  "cases": [
+    { "id": "missing-is-absent", "valid": true, "input": {} },
+    {
+      "id": "empty-shape-still-needs-runtime-validation",
+      "valid": true,
+      "input": { "sorting-spec": "" }
+    },
+    {
+      "id": "multiline-shape",
+      "valid": true,
+      "input": { "sorting-spec": "target-folder: /\n< a-z\n" }
+    },
+    {
+      "id": "grammar-validation-is-delegated",
+      "valid": true,
+      "input": {
+        "sorting-spec": "This string still requires upstream parser validation"
+      }
+    },
+    {
+      "id": "mapping-is-not-a-scalar",
+      "valid": false,
+      "input": { "sorting-spec": { "order": "ascending" } }
+    },
+    {
+      "id": "array-is-not-a-scalar",
+      "valid": false,
+      "input": { "sorting-spec": ["< a-z"] }
+    },
+    {
+      "id": "null-is-not-a-scalar",
+      "valid": false,
+      "input": { "sorting-spec": null }
+    },
+    {
+      "id": "boolean-is-not-a-scalar",
+      "valid": false,
+      "input": { "sorting-spec": true }
+    }
+  ]
+}

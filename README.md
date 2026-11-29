@@ -1,34 +1,36 @@
 # Quartz Workspace Sync
 
-Quartz Workspace Sync brings together plugins built for one Obsidian and
-Quartz workflow. Most are still in active development, so behavior and settings
-may change quickly. Some plugins currently overlap in what they manage. The goal
-is for this plugin to become a coordinator that lists compatible plugins,
-helps you find their settings, and gives them a common place for portable
-frontmatter settings. Each plugin can still work on its own.
+Quartz Workspace Sync monitors configured plugin and app watches, discovers
+compatible plugins and organizes Material Plugins settings in Markdown notes.
+Each plugin remains independently useful.
 
-A settings note at the vault root holds global values. An optional settings note
-in a folder can override supported values for that folder and its descendants.
-For each supported property, the closest explicit value on the path toward the
-root wins; the root value is the fallback. Individual property contracts define
-exceptions and merge behavior.
+Book Settings owns book appearance, settings-note filenames and book health.
+Inherited Note Workflow owns note creation, templates, date prefixes, automatic
+date-format filename changes and the unique-note command. QWS shows their actual
+owner status and opens the correct settings or install page. Missing, disabled,
+incompatible or conflicting owners do not activate a QWS substitute.
 
-The current book workflow still treats first-level folders as books. A book can
-share its appearance with Quartz through the `panel` frontmatter value:
+The optional API v1 validates capabilities and service bundles, suspends/drains
+replaced owners and retains a shutdown fence for pending writes. A coordinator
+unload leaves confirmed active companions running independently. Discovery
+listings do not grant live ownership or permission to write private settings.
 
-```yaml
-panel: |
-  icon: lucide:book-open
-  accent: "#0ea5e9"
-```
-
-The plugin deliberately keeps this model simple. It applies each book's icon
-and accent to ordinary file-backed tabs and its first-level Explorer folder,
-adds a current-book status item, lets you browse Obsidian's bundled Lucide icons
-while editing appearance, and opens a chosen book's folder note. It does not
-route files into managed tab groups or take over Obsidian's workspace layout.
+This development build uses private settings schema 7 and the current neutral
+filename record. It does not import previous plugin preferences or convert old
+configuration files. Published install identities remain unchanged.
 
 ## What it coordinates
+
+The native settings home opens separate **Monitoring**, **Material Plugins
+settings**, **Feature owners**, and **Vault and runtime health** pages. Monitoring
+shows only the configured target/rule counts, last successful check and any latest
+check or profile error. This coverage does not imply that every installed plugin
+or feature is watched. Ownership updates refresh status without rebuilding drafts.
+
+The command palette also offers **Open monitoring**, **Arrange shared properties**
+and **Browse compatible plugins**. Ordering opens directly without a Quartz link.
+Profile import/export/reset and optional startup export are under Monitoring →
+Watch profile tools. Native Settings search still indexes the subpage controls.
 
 Quartz Workspace Sync works with four independently installed community
 plugins. Its settings dashboard audits each one separately and shows its
@@ -38,7 +40,7 @@ and red cards need attention. An orange card can enable its plugin after an
 explicit click. A missing community plugin offers its Obsidian install page
 through an `obsidian://show-plugin` link. Community plugins,
 core plugins, and Obsidian options have separate dashboard sections, and each
-colored target card owns its Edit and Remove actions. Each setting exposed in a
+colored target card owns Edit watch rules and Stop watching. Each setting exposed in a
 settings screen is chosen from the target's detected stored values; users do
 not type internal keys or visible row names. Its shortcut opens Obsidian's
 separate Settings window, checks the live rendered row names, clicks through a
@@ -56,9 +58,7 @@ that explicit dashboard action.
 - **Front Matter Title** displays folder-note titles without injecting aliases.
 - **Frontmatter Date Manager** owns `created` and `updated` timestamps.
 
-The plugin supplies a replacement **Create new unique note** command and ribbon
-button. If Obsidian's core Unique Note Creator is also enabled, the settings
-screen reports the overlap and leaves the choice to you.
+Use Inherited Note Workflow for its unique-note command and ribbon action.
 
 The thesis template uses Community Install Manager to install registry plugins
 and merge a curated selection of companion settings. Other vaults can use the
@@ -79,7 +79,28 @@ also where targets are added, edited, and removed. The first change creates the 
 `.obsidian/obsidian-to-quartz-watch-profile.json`, which can be tracked in Git and is
 not replaced by plugin updates. **Restore bundled defaults** removes the
 override and uses the default profile shipped with the currently installed
-coordinator version.
+coordinator version. Stop watching and reset first review their exact scope and
+keep the previous profile in `.obsidian/obsidian-to-quartz-watch-recovery.json`.
+**Review recovery** survives a plugin reload and restores those exact previous
+bytes only while the current profile still matches that action's result. It
+never overwrites later profile edits. The next stop/reset replaces the last
+recovery copy; ordinary editing can make an older recovery stale.
+
+Watch editing offers text, finite-number and boolean controls, typed accepted
+values for One of, and Advanced JSON for complex values. It shows current values,
+keeps invalid drafts inline, and has a stable Cancel/Save footer. New paths must
+be detected from the selected target. Existing unavailable saved rules may be
+retained; Add never replaces an already watched target. No enabled-state switch
+or expected-value control changes a live preference.
+
+Import, export and reset have separate reviews naming direction, destinations,
+counts and skipped non-exact rules. Files are checked again before writing.
+Multi-file exports roll back only their own exact bytes after failure and report
+unconfirmed recovery rather than overwriting concurrent edits. Invalid, duplicate-
+key or oversized profile data fails visibly. Unknown current fields and invalid
+rules are rejected instead of silently being dropped. Monitoring refreshes value
+and availability text without replacing expanded rule rows or focused actions;
+an unreadable target is shown as unavailable, separately from missing or disabled.
 
 The settings screen keeps community plugins, core plugins, and Obsidian Options
 separate. Options can target General, Appearance, Interface, Editor, Files and
@@ -107,74 +128,97 @@ do not identify one value for Community Install Manager to apply. The coordinato
 does not install, disable, or write live plugin settings. Enabling is limited to
 the explicit action on an installed, disabled target.
 
-The same dashboard also reports the coordinator's own responsibilities:
-whether root workflow metadata is valid, which first-level book folders are
-missing their configured folder note, whether portable icon and accent metadata
-is valid, and
-whether the note, date, title, sorting, and decoration services are active.
+The dashboard separates configured watch results from runtime feature owners.
+Book health comes only from an active owner's declared read-only diagnostic API;
+missing support is reported as unavailable.
 
-## Obsidian to quartz frontmatter settings
+## Settings-note locations
 
-The first settings group lets you choose the global and local settings-note
-filenames independently. Either can follow Folder Notes, use `index.md`, match
-its vault or folder name, or use a custom Markdown basename. Folder Notes does
-not manage the root note. Refresh detection appears beside a Follow Folder
-Notes choice. Custom-name fields report occupied destination paths as you type.
-Preview lists every existing note to rename; Apply uses Obsidian's rename action
-so links can follow the move. It never overwrites another file or changes Folder
-Notes' own settings.
-If you use Custom File Explorer Sorting, set its folder-note name to the same
-local basename; it reads sorting rules from that note independently.
+Book Settings edits global/local filenames through its own Preview and Apply
+transaction. QWS reads only plugin-settings.json under the actual vault
+configuration directory. Missing records use index.md; invalid current records
+pause dependent property tools while monitoring stays available. Old root
+records are inert and are never probed, synchronized or removed.
 
-The selected filenames are stored in the portable
-`.obsidian-to-quartz-workspace.json` record at the vault root. The Quartz Root
-Books staging adapter reads that record and presents canonical `index.md` routes
-from a build copy, leaving the authored vault untouched. A build with conflicting
-`index.md` destinations stops and lists them. This is `book-structure/v2`;
-`index.md` remains the default if the record is absent.
-This v2 staging behavior requires a Quartz Root Books build containing its
-`book-structure/v2` adapter. The currently published Quartz package predates
-that adapter; the thesis template pins the updated Quartz source for testing.
-
-## Plugin frontmatter properties
+## Material Plugins settings
 
 The property section lists portable keys and their owners, including the
 Exerciser preview limit and the Custom File Explorer Sorting syntax used by
 the Quartz adapter. Choose whether these keys appear at the top or bottom of a
-settings note and arrange their order with the arrow controls. When focus
-leaves a compatible setting in the Properties panel, the coordinator moves
+settings note and arrange their order with the arrow controls. After an actual
+edit to a recognized property, leaving Properties lets the coordinator move
 whole YAML blocks in that note. This preserves multiline values such as
 `sorting-spec: |`, comments, quoting, unrelated properties, and line endings.
 Changing position or applying a manual order also updates existing settings
 notes immediately.
-Malformed, duplicate-key, or alias-sensitive frontmatter is left alone with a notice.
+These position/order actions never add values, including when automatic
+completion is enabled. Malformed, duplicate-key or alias-sensitive frontmatter
+stays unchanged; partial results name the notes that could not be arranged.
 
-**Add missing global properties** is off by default. When enabled, it fills
-only shipped defaults in the global settings note immediately and after
-Properties loses focus. Local settings notes stay sparse so absent values inherit. Folder-note
-`title` is filled from the folder name only when a folder note is first created
-without that property;
-editing it in Properties keeps the chosen title.
+**Review and add defaults** reads the actual global note, lists only missing
+approved properties and their proposed values, and requires an explicit Add
+action. Changed source, locations or approved defaults require a new review.
+Authored empty/null values remain authored; local notes stay sparse. Reviewing
+or cancelling writes nothing. Missing notes are never created implicitly.
 
-## Note workflow
+**Automatically complete global defaults** is separately off by default. Turning
+it on only saves that preference. After a later edit to a recognized property in
+the global note, leaving Properties can add missing approved defaults. Simply
+moving focus does nothing. Ordering cancels queued completion so its effect stays
+order-only. Markdown exercise source under `assets/exercises/` is excluded from
+these property writes and cues, even when a project file is named `index.md`.
 
-The configured root workflow note (`index.md` by default) may define:
+**Arrange shared properties** opens ordering without a Quartz connection.
+**Browse compatible plugins** opens a Quartz connection screen first, then a
+searchable offline catalog covering reviewed Exerciser previews and Custom Sort.
+**Discover** shows compact capability cards with labeled Search, Host, and Show
+filters. **Details** reveals providers, installation actions, and reviewed evidence.
+Obsidian actions open its own installation or settings screen with a return
+control; enabling an installed disabled provider requires an explicit click.
+Quartz installation steps are copyable guidance that you run yourself.
+**Property order** keeps joined arrow buttons beside each key, supports keyboard
+use, and disables movement at each endpoint. **Apply order** moves existing blocks
+without inserting missing defaults. Closing or cancelling discards the draft.
+Both views use one scroll area and keep their footer actions reachable.
 
-```yaml
-template-date-format: DD.MM.YYYY
-add-date-to-new-notes: false
-new-note-template: "[[templates/note-template]]"
-```
+Quartz status is optional. The first screen may suggest `quartz.config.yaml` in
+the vault's parent by checking only its existence. **Read installation status**
+explicitly permits read-only access to that project's
+configuration, lockfile, and relevant installed plugin manifests. The reader
+checks that its content directory resolves to this vault, reports conflicting
+evidence, and never executes configuration or changes the project. A custom
+content location requires your confirmation. Chosen paths are kept only in
+local app storage, outside syncable vault files. A saved link is checked again
+when discovery opens; **Continue to plugins** accepts the saved summary and
+**Project details** reveals its path. **Disconnect** forgets it. **Use Obsidian
+only** keeps Obsidian-only discovery available. Unsupported or inaccessible
+projects show unknown status.
 
-Nested folder notes may override date-prefix behavior with
-`prefix-new-dates` and may override `new-note-template`. New Markdown notes get
-the configured date fields, then the inherited Markdown template, then one
-coalesced Custom Sort refresh. A date parsed from a filename becomes the
-note's creation date. Changing the root filename format migrates matching
-filenames when the destination is free.
+Opening settings or discovery makes no network request. Manual online catalog
+refresh downloads only the public reviewed registry from GitHub, with no vault
+data or project paths. The entire response must pass the bundled contract,
+ownership, provider, URL, revision, and 256 KiB size checks before use. Validated
+data is saved in local app storage for offline use. Failed refreshes keep the
+last validated catalog, or the bundled snapshot when no valid cache exists.
+New contract versions require an updated coordinator; remote data cannot add
+schemas or executable behavior.
+Reviewed per-note and runtime features may also appear without settings keys.
+Their cards offer provider actions but do not participate in property ordering
+or add defaults. A runtime listing does not confirm a live API connection.
 
-The plugin preserves unrelated frontmatter and existing note bodies. Templates
-never import their own creation or update timestamps.
+Recognized settings notes have one **Material Plugins settings** disclosure above
+the property rows, with **Shown by Quartz Workspace Sync** identifying the
+presenter. A small information button beside each valid setting key opens its
+description, declared scope, resolution rule and owner contract. Reviewed
+implementations appear only where the catalog has matching evidence; they do
+not imply an active provider or a monitoring result. Invalid values and
+wrong-scope properties appear separately under **Check these properties**.
+
+The same rule applies with properties at the top, bottom or separated by other
+keys. Labels do not reorder properties or change their values. Source mode uses
+one disclosure and dotted key annotations; no label is written into Markdown.
+The bundled registry includes the global Exerciser preview limit and the string
+shape of `sorting-spec`. Custom Sort itself validates the sorting grammar.
 
 ## Installation
 
@@ -201,19 +245,21 @@ that fork.
 
 ## Portable contracts
 
-Quartz Workspace Sync and
-[Root Books Workspace for Quartz](https://github.com/obsidian-material-plugins/quartz-root-books-workspace)
-implement `book-structure/v2` and `book-appearance/v2` from the
-[plugin contract catalog](https://github.com/obsidian-material-plugins/plugin-contracts).
-Their package releases are independent. Compatibility follows the declared
-contract versions rather than matching package versions.
-For the current Obsidian release, use Quartz Root Books source at or after
-`eb21950` for the v2 appearance reader and filename staging adapter. The
-released Quartz `0.14.1` package does not include them yet.
-
-[Custom File Explorer Sorting for Quartz](https://github.com/obsidian-material-plugins/quartz-custom-file-explorer-sorting)
-is a separate optional sorting adapter.
+This build declares settings-note-convention/v1 for current filename reads,
+companion-integration/v1 for optional ownership and filename-write fencing, and
+property-descriptor/v1 plus compatible-plugin-registry/v1 for validated metadata.
+It does not implement the Book or Workflow domain contracts. Each implementation
+and Quartz counterpart releases independently.
 
 ## License
 
 [0BSD](LICENSE)
+
+## Settings ownership
+
+Shared values remain in their global/local Markdown notes. The owning plugin
+defines scope and semantics. QWS reads supported helper preferences for watches
+and navigation; it never corrects another plugin's private settings. Current
+watch overrides use only obsidian-to-quartz-watch-profile.json under the vault
+configuration directory. Saving/resetting that profile leaves unrelated files
+untouched.

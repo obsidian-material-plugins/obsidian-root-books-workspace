@@ -1,3 +1,4 @@
+import { portablePropertyMetadata } from "./property-metadata";
 export type PropertyPosition = "top" | "bottom";
 
 export interface PortableProperty {
@@ -7,55 +8,22 @@ export interface PortableProperty {
 	defaultYaml?: string;
 }
 
-export const PORTABLE_PROPERTIES: readonly PortableProperty[] = [
-	{
-		key: "template-date-format",
-		owner: "Quartz Workspace Sync",
-		scope: "global",
-		defaultYaml: "DD.MM.YYYY",
-	},
-	{
-		key: "add-date-to-new-notes",
-		owner: "Quartz Workspace Sync",
-		scope: "global",
-		defaultYaml: "false",
-	},
-	{
-		key: "new-note-template",
-		owner: "Quartz Workspace Sync",
-		scope: "both",
-		defaultYaml: '""',
-	},
-	{
-		key: "prefix-new-dates",
-		owner: "Quartz Workspace Sync",
-		scope: "local",
-	},
-	{ key: "panel", owner: "Root Books appearance", scope: "local" },
-	{
-		key: "exercise-preview-size-limit",
-		owner: "Exerciser",
-		scope: "global",
-		defaultYaml: "50 MB",
-	},
-	{
-		key: "sorting-spec",
-		owner: "Custom File Explorer Sorting syntax",
-		scope: "both",
-	},
-];
-
+export const PORTABLE_PROPERTIES = portablePropertyMetadata();
 export const DEFAULT_PROPERTY_ORDER = PORTABLE_PROPERTIES.map(({ key }) => key);
 
-export function normalizePropertyOrder(value: unknown): string[] {
+export function normalizePropertyOrder(
+	value: unknown,
+	properties: readonly PortableProperty[] = PORTABLE_PROPERTIES,
+): string[] {
+	const available = properties.map((property) => property.key);
 	const chosen = Array.isArray(value)
 		? value.filter(
 				(key): key is string =>
 					typeof key === "string" &&
-					DEFAULT_PROPERTY_ORDER.includes(key),
+					/^[A-Za-z][A-Za-z0-9_-]*$/.test(key),
 			)
 		: [];
-	return [...new Set([...chosen, ...DEFAULT_PROPERTY_ORDER])];
+	return [...new Set([...chosen, ...available])];
 }
 
 export interface OrganizeOptions {
@@ -63,6 +31,7 @@ export interface OrganizeOptions {
 	order: readonly string[];
 	completeGlobal: boolean;
 	isGlobal: boolean;
+	properties?: readonly PortableProperty[];
 }
 
 interface Segment {
@@ -120,26 +89,27 @@ export function organizeSettingsFrontmatter(
 	source: string,
 	options: OrganizeOptions,
 ): string {
+	const properties = options.properties ?? PORTABLE_PROPERTIES;
 	const match = /^(---\r?\n)([\s\S]*?)(\r?\n---)(?=\r?\n|$)/.exec(source);
 	if (!match) {
-		if (
-			!options.completeGlobal ||
-			!options.isGlobal ||
-			source.startsWith("---")
-		)
-			return source;
-		const defaults = normalizePropertyOrder(options.order).flatMap(
-			(key) => {
-				const property = PORTABLE_PROPERTIES.find(
-					(candidate) => candidate.key === key,
-				);
-				return property &&
-					property.scope !== "local" &&
-					property.defaultYaml !== undefined
-					? [`${key}: ${property.defaultYaml}`]
-					: [];
-			},
-		);
+		if (source.startsWith("---"))
+			throw new Error(
+				"Incomplete frontmatter YAML; settings properties were left unchanged.",
+			);
+		if (!options.completeGlobal || !options.isGlobal) return source;
+		const defaults = normalizePropertyOrder(
+			options.order,
+			properties,
+		).flatMap((key) => {
+			const property = properties.find(
+				(candidate) => candidate.key === key,
+			);
+			return property &&
+				property.scope !== "local" &&
+				property.defaultYaml !== undefined
+				? [`${key}: ${property.defaultYaml}`]
+				: [];
+		});
 		return defaults.length
 			? `---\n${defaults.join("\n")}\n---\n${source}`
 			: source;
@@ -172,9 +142,9 @@ export function organizeSettingsFrontmatter(
 		key: start.key,
 		lines: lines.slice(start.at, starts[index + 1]?.at ?? lines.length),
 	}));
-	const managed = new Set(DEFAULT_PROPERTY_ORDER);
+	const managed = new Set(properties.map((property) => property.key));
 	if (options.completeGlobal && options.isGlobal) {
-		for (const property of PORTABLE_PROPERTIES) {
+		for (const property of properties) {
 			if (
 				property.scope === "local" ||
 				property.defaultYaml === undefined ||
@@ -187,9 +157,9 @@ export function organizeSettingsFrontmatter(
 			});
 		}
 	}
-	const order = normalizePropertyOrder(options.order);
+	const order = normalizePropertyOrder(options.order, properties);
 	const ordered = order.flatMap((key) =>
-		segments.filter((segment) => segment.key === key),
+		segments.filter((segment) => segment.key === key && managed.has(key)),
 	);
 	const other = segments.filter((segment) => !managed.has(segment.key));
 	const arranged =

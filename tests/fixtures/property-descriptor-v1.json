@@ -1,0 +1,256 @@
+{
+  "contract": "property-descriptor/v1",
+  "base": "providers/registry.json#/properties/0",
+  "cases": [
+    { "id": "global-preview-limit", "valid": true, "changes": [] },
+    {
+      "id": "inherited-same-key-shape",
+      "validation": "schema",
+      "valid": true,
+      "changes": [
+        { "path": ["scope"], "value": "both-inherited" },
+        { "path": ["inheritance"], "value": "replace" },
+        { "path": ["missing"], "value": "inherit" }
+      ]
+    },
+    {
+      "id": "targeted-rules-shape",
+      "validation": "schema",
+      "valid": true,
+      "changes": [
+        { "path": ["scope"], "value": "both-targeted" },
+        { "path": ["inheritance"], "value": "targeted" }
+      ]
+    },
+    {
+      "id": "local-without-default-insertion-shape",
+      "validation": "schema",
+      "valid": true,
+      "changes": [
+        { "path": ["scope"], "value": "local" },
+        { "path": ["permissions", "defaultInsertion"], "value": "never" }
+      ]
+    },
+    {
+      "id": "readonly-alias-shape",
+      "validation": "schema",
+      "valid": true,
+      "changes": [
+        {
+          "path": ["aliases"],
+          "value": [
+            {
+              "key": "legacy-preview-limit",
+              "scope": "global",
+              "mode": "read-only-migration",
+              "conflict": "report"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "owner-global-only-cannot-become-inherited",
+      "valid": false,
+      "error": "Scope differs",
+      "changes": [
+        { "path": ["scope"], "value": "both-inherited" },
+        { "path": ["inheritance"], "value": "replace" }
+      ]
+    },
+    {
+      "id": "key-must-match-owner",
+      "valid": false,
+      "error": "Key is not declared",
+      "changes": [{ "path": ["key"], "value": "invented-setting" }]
+    },
+    {
+      "id": "alias-needs-owner-contract",
+      "valid": false,
+      "error": "Aliases differ",
+      "changes": [
+        {
+          "path": ["aliases"],
+          "value": [
+            {
+              "key": "legacy-preview-limit",
+              "scope": "global",
+              "mode": "read-only-migration",
+              "conflict": "report"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "description-50-words",
+      "valid": true,
+      "changes": [
+        { "path": ["description"], "repeatWord": "word", "count": 50 }
+      ]
+    },
+    {
+      "id": "description-51-words",
+      "valid": false,
+      "changes": [
+        { "path": ["description"], "repeatWord": "word", "count": 51 }
+      ]
+    },
+    {
+      "id": "description-empty",
+      "valid": false,
+      "changes": [{ "path": ["description"], "value": "" }]
+    },
+    {
+      "id": "description-whitespace",
+      "valid": false,
+      "changes": [{ "path": ["description"], "value": "   " }]
+    },
+    {
+      "id": "description-html",
+      "valid": false,
+      "changes": [{ "path": ["description"], "value": "<b>Size limit</b>" }]
+    },
+    {
+      "id": "description-markdown-link",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["description"],
+          "value": "See [documentation](https://example.org)."
+        }
+      ]
+    },
+    {
+      "id": "different-local-key",
+      "valid": false,
+      "changes": [{ "path": ["localKey"], "value": "local-preview-limit" }]
+    },
+    {
+      "id": "global-cannot-inherit",
+      "valid": false,
+      "changes": [{ "path": ["inheritance"], "value": "replace" }]
+    },
+    {
+      "id": "global-missing-cannot-inherit",
+      "valid": false,
+      "changes": [{ "path": ["missing"], "value": "inherit" }]
+    },
+    {
+      "id": "targeted-cannot-merge",
+      "valid": false,
+      "changes": [
+        { "path": ["scope"], "value": "both-targeted" },
+        { "path": ["inheritance"], "value": "merge" }
+      ]
+    },
+    {
+      "id": "local-never-populated",
+      "valid": false,
+      "changes": [{ "path": ["scope"], "value": "local" }]
+    },
+    {
+      "id": "invalid-default",
+      "valid": false,
+      "changes": [{ "path": ["default", "value"], "value": "enormous" }]
+    },
+    {
+      "id": "unknown-owner",
+      "valid": false,
+      "changes": [{ "path": ["owner", "id"], "value": "unreviewed-contract" }]
+    },
+    {
+      "id": "unknown-owner-version",
+      "valid": false,
+      "changes": [{ "path": ["owner", "version"], "value": 99 }]
+    },
+    {
+      "id": "remote-schema",
+      "valid": false,
+      "changes": [
+        { "path": ["valueSchema"], "value": "https://example.org/schema.json" }
+      ]
+    },
+    {
+      "id": "schema-traversal",
+      "valid": false,
+      "changes": [{ "path": ["valueSchema"], "value": "../schema.json" }]
+    },
+    {
+      "id": "schema-owned-by-other-contract",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["valueSchema"],
+          "value": "contracts/book-appearance/v2/schema.json#/properties/panel"
+        }
+      ]
+    },
+    {
+      "id": "unknown-pointer",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["valueSchema"],
+          "value": "contracts/exercise-preview-limit/v2/schema.json#/missing"
+        }
+      ]
+    },
+    {
+      "id": "alias-writable",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["aliases"],
+          "value": [
+            {
+              "key": "legacy-preview-limit",
+              "scope": "global",
+              "mode": "write",
+              "conflict": "report"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alias-self",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["aliases"],
+          "value": [
+            {
+              "key": "exercise-preview-size-limit",
+              "scope": "global",
+              "mode": "read-only-migration",
+              "conflict": "report"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alias-wrong-scope",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["aliases"],
+          "value": [
+            {
+              "key": "legacy-preview-limit",
+              "scope": "local",
+              "mode": "read-only-migration",
+              "conflict": "report"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "executable-editor",
+      "valid": false,
+      "changes": [{ "path": ["editorHint"], "value": "javascript:run()" }]
+    }
+  ]
+}

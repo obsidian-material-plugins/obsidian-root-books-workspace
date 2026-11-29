@@ -26,6 +26,10 @@ export default tseslint.config(
 	},
 	{
 		files: ["tests/**/*.ts"],
-		rules: { "@typescript-eslint/no-floating-promises": "off" },
+		rules: {
+			"@typescript-eslint/no-floating-promises": "off",
+			// Node fixtures install a synthetic window; they never run in a vault.
+			"obsidianmd/no-global-this": "off",
+		},
 	},
 );

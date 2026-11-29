@@ -1,140 +1,126 @@
-import { Modal, Setting } from "obsidian";
-import type { App } from "obsidian";
-import {
-	normalizePropertyOrder,
-	PORTABLE_PROPERTIES,
-} from "./property-organizer";
+import { Setting } from "obsidian";
+import type { App, Modal } from "obsidian";
+import { createSettingsSurface } from "@obsidian-material-plugins/obsidian-ui";
+import { CompatibleDiscoveryModal } from "./compatible-discovery";
 import type { RootBooksWorkspaceSettings } from "./types";
-
-class PropertyOrderModal extends Modal {
-	private order: string[];
-
-	constructor(
-		app: App,
-		current: readonly string[],
-		private readonly apply: (order: string[]) => Promise<void>,
-	) {
-		super(app);
-		this.order = normalizePropertyOrder(current);
-	}
-
-	onOpen(): void {
-		this.setTitle("Arrange plugin frontmatter properties");
-		this.render();
-	}
-
-	private render(): void {
-		this.contentEl.empty();
-		this.contentEl.createEl("p", {
-			text: "Use the arrows to set the order. Multiline values move as one property.",
-		});
-		for (const [index, key] of this.order.entries()) {
-			const property = PORTABLE_PROPERTIES.find(
-				(item) => item.key === key,
-			);
-			if (!property) continue;
-			const label = `${key} · ${property.owner} · ${property.scope}${property.defaultYaml === undefined ? "" : ` · default: ${property.defaultYaml}`}`;
-			new Setting(this.contentEl)
-				.setName(label)
-				.addButton((button) =>
-					button
-						.setButtonText("↑")
-						.setTooltip(`Move ${key} up`)
-						.setDisabled(index === 0)
-						.onClick(() => this.move(index, -1)),
-				)
-				.addButton((button) =>
-					button
-						.setButtonText("↓")
-						.setTooltip(`Move ${key} down`)
-						.setDisabled(index === this.order.length - 1)
-						.onClick(() => this.move(index, 1)),
-				);
-		}
-		new Setting(this.contentEl)
-			.addButton((button) =>
-				button.setButtonText("Cancel").onClick(() => this.close()),
-			)
-			.addButton((button) =>
-				button
-					.setButtonText("Apply order")
-					.setCta()
-					.onClick(async () => {
-						button.setDisabled(true);
-						await this.apply(this.order);
-						this.close();
-					}),
-			);
-	}
-
-	private move(index: number, offset: number): void {
-		const other = index + offset;
-		const left = this.order[index];
-		const right = this.order[other];
-		if (left === undefined || right === undefined) return;
-		this.order[index] = right;
-		this.order[other] = left;
-		this.render();
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
-	}
-}
+import type { PropertyPreferences } from "./property-preferences";
 
 export function renderPropertySettings(
 	setting: Setting,
 	app: App,
 	settings: RootBooksWorkspaceSettings,
-	save: () => Promise<void>,
-): void {
+	preferences: PropertyPreferences,
+	show: (modal: Modal) => void,
+	reviewDefaults: () => void,
+): () => void {
 	const container = setting.descEl.createDiv({
 		cls: "root-books-property-settings",
 	});
-	container.createEl("p", {
-		text: "Compatible properties can be grouped at the top or bottom of a settings note. Their values, comments, and multiline text are kept when the Properties panel loses focus.",
+	const surface = createSettingsSurface(container, {
+		Setting,
+		description:
+			"Material Plugins settings · Arrange existing properties without adding values. Authored values, comments and multiline text are kept.",
 	});
-	new Setting(container)
-		.setName("Position in settings notes")
-		.addDropdown((dropdown) =>
-			dropdown
-				.addOption("top", "Top")
-				.addOption("bottom", "Bottom")
-				.setValue(settings.propertyPosition)
-				.onChange(async (value) => {
-					settings.propertyPosition =
-						value === "top" ? "top" : "bottom";
-					await save();
-				}),
-		);
-	new Setting(container)
-		.setName("Manual property order")
-		.setDesc(
-			"View each property's owner, scope, and shipped default before choosing its position.",
-		)
-		.addButton((button) =>
-			button.setButtonText("Arrange properties").onClick(() =>
-				new PropertyOrderModal(
-					app,
-					settings.propertyOrder,
-					async (order) => {
-						settings.propertyOrder = order;
-						await save();
-					},
-				).open(),
+	let active = true;
+	let positionPending = false;
+	let autoPending = false;
+	const assertActive = () => {
+		if (!active) throw new Error("This settings surface is closed.");
+	};
+	const position = surface.row({ name: "Position in settings notes" });
+	position.setting.addDropdown((dropdown) => {
+		dropdown
+			.addOption("top", "Top")
+			.addOption("bottom", "Bottom")
+			.setValue(settings.propertyPosition)
+			.onChange(async (value) => {
+				if (positionPending || !active) return;
+				positionPending = true;
+				dropdown.setDisabled(true);
+				position.setError();
+				try {
+					await preferences.setPosition(
+						value === "top" ? "top" : "bottom",
+						assertActive,
+					);
+				} catch (error) {
+					if (active) position.setError(String(error));
+				} finally {
+					positionPending = false;
+					if (active)
+						dropdown
+							.setValue(settings.propertyPosition)
+							.setDisabled(false);
+				}
+			});
+	});
+	const open = (view: "discover" | "order") => {
+		if (!active) return;
+		show(
+			new CompatibleDiscoveryModal(
+				app,
+				settings.propertyOrder,
+				(order, assertDialogActive) => {
+					return preferences.setOrder(order, assertDialogActive);
+				},
+				view,
 			),
 		);
-	new Setting(container)
-		.setName("Add missing global properties")
-		.setDesc(
-			"Off by default. Fills shipped defaults only in the global settings note. Local notes stay sparse and inherit absent values.",
-		)
-		.addToggle((toggle) =>
-			toggle
-				.setValue(settings.completeGlobalProperties)
-				.onChange(async (value) => {
-					settings.completeGlobalProperties = value;
-					await save();
-				}),
-		);
+	};
+	surface.action({
+		name: "Order of existing properties",
+		description: "Changes order only. No Quartz project is required.",
+		label: "Arrange shared properties",
+		run: () => open("order"),
+	});
+	surface.action({
+		name: "Compatible plugins",
+		description:
+			"Browse reviewed capabilities and optional read-only Quartz status.",
+		label: "Browse compatible plugins",
+		run: () => open("discover"),
+	});
+	surface.action({
+		name: "Missing global defaults",
+		description:
+			"Review the actual global note and missing approved values before adding them. Local notes stay sparse.",
+		label: "Review and add defaults",
+		run: () => {
+			if (active) reviewDefaults();
+		},
+	});
+	const automatic = surface.row({
+		name: "Automatically complete global defaults",
+		description:
+			"Off by default. After a later edit to a recognized property in the global note, leaving Properties may add missing approved defaults. Enabling this preference writes no note values; use Review and add defaults for existing notes.",
+	});
+	automatic.setting.addToggle((toggle) => {
+		toggle
+			.setValue(settings.completeGlobalProperties)
+			.onChange(async (value) => {
+				if (autoPending || !active) return;
+				autoPending = true;
+				toggle.setDisabled(true);
+				automatic.setError();
+				try {
+					await preferences.setAutomaticCompletion(
+						value,
+						assertActive,
+					);
+				} catch (error) {
+					if (active) automatic.setError(String(error));
+				} finally {
+					autoPending = false;
+					if (active)
+						toggle
+							.setValue(settings.completeGlobalProperties)
+							.setDisabled(false);
+				}
+			});
+	});
+	return () => {
+		active = false;
+		surface.dispose();
+		container.remove();
+	};
 }

@@ -7,7 +7,6 @@ import {
 } from "./types";
 
 export const WATCH_PROFILE_FILENAME = "obsidian-to-quartz-watch-profile.json";
-export const LEGACY_WATCH_PROFILE_FILENAME = "root-books-watch-profile.json";
 
 const DEFAULT_PROFILE = normalizeWatchProfile(defaultProfileJson);
 
@@ -26,14 +25,12 @@ export function replaceWatchTarget(
 	target: WatchedTarget,
 	originalKey = watchTargetKey(target),
 ): WatchedTarget[] {
-	const next = current
-		.filter((candidate) => watchTargetKey(candidate) !== originalKey)
-		.map((candidate) => structuredClone(candidate));
-	const existingIndex = next.findIndex(
-		(candidate) => watchTargetKey(candidate) === watchTargetKey(target),
+	const next = current.map((candidate) => structuredClone(candidate));
+	const index = next.findIndex(
+		(candidate) => watchTargetKey(candidate) === originalKey,
 	);
-	if (existingIndex >= 0) next.splice(existingIndex, 1);
-	next.push(structuredClone(target));
+	if (index >= 0) next[index] = structuredClone(target);
+	else next.push(structuredClone(target));
 	return next;
 }
 

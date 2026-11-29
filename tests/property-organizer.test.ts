@@ -61,9 +61,9 @@ test("skips malformed and duplicate-key frontmatter", () => {
 	assert.throws(() =>
 		organizeSettingsFrontmatter("---\npanel: a\npanel: b\n---\n", options),
 	);
-	assert.equal(
-		organizeSettingsFrontmatter("---\npanel: a\n", options),
-		"---\npanel: a\n",
+	assert.throws(
+		() => organizeSettingsFrontmatter("---\npanel: a\n", options),
+		/Incomplete frontmatter/,
 	);
 	assert.throws(() =>
 		organizeSettingsFrontmatter(

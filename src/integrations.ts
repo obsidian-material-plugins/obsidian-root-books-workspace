@@ -1,20 +1,15 @@
 import { App, normalizePath } from "obsidian";
 import { auditRecommendations } from "./integration-audit";
+import { parseProfileJson } from "./profile-json";
 import {
 	normalizeWatchProfile,
-	normalizeWatchedTargets,
 	OBSIDIAN_OPTION_PAGES,
 	type IntegrationAudit,
 	type WatchedTarget,
 	type WatchProfileFile,
 	type WatchTargetKind,
 } from "./types";
-import {
-	buildCommunityManagerExport,
-	builtInWatchProfile,
-	WATCH_PROFILE_FILENAME,
-	LEGACY_WATCH_PROFILE_FILENAME,
-} from "./watch-profile";
+import { builtInWatchProfile, WATCH_PROFILE_FILENAME } from "./watch-profile";
 
 export interface InstalledTargetSummary {
 	id: string;
@@ -53,13 +48,12 @@ interface CorePluginEntry {
 	instance?: CorePluginInstance;
 	options?: unknown;
 	settings?: unknown;
+	enable?: (persist: boolean) => Promise<void> | void;
 }
 
 interface CorePluginManager {
 	plugins?: Record<string, CorePluginEntry>;
-	getPluginById?: (id: string) => CorePluginEntry | undefined;
-	enablePlugin?: (id: string) => Promise<void>;
-	enablePluginAndSave?: (id: string) => Promise<void>;
+	getPluginById?: (id: string) => CorePluginEntry | null | undefined;
 }
 
 interface SettingsManager {
@@ -68,6 +62,7 @@ interface SettingsManager {
 	win?: Window;
 	containerEl?: HTMLElement;
 	modalEl?: HTMLElement;
+	pluginTabs?: Array<{ id?: string }>;
 	activeTab?: {
 		id?: string;
 		containerEl?: HTMLElement;
@@ -78,12 +73,6 @@ interface ProfileLoadResult {
 	profile: WatchProfileFile;
 	hasOverride: boolean;
 	error?: string;
-}
-
-export interface CommunityProfileExportResult {
-	addedPlugins: number;
-	exportedSettings: number;
-	skippedChecks: number;
 }
 
 function communityManager(app: App): CommunityPluginManager | undefined {
@@ -130,37 +119,39 @@ async function readJson(app: App, path: string): Promise<unknown> {
 	}
 }
 
-async function writeJson(
+async function readSettingsRecord(
 	app: App,
 	path: string,
-	value: unknown,
-): Promise<void> {
-	await app.vault.adapter.write(
-		path,
-		`${JSON.stringify(value, null, "\t")}\n`,
-	);
+): Promise<Record<string, unknown>> {
+	if (!(await app.vault.adapter.exists(path))) return {};
+	const raw = await app.vault.adapter.read(path);
+	if (new TextEncoder().encode(raw).length > 1024 * 1024)
+		throw new Error(`${path} is too large to inspect.`);
+	let parsed: unknown;
+	try {
+		parsed = parseProfileJson(raw);
+	} catch {
+		throw new Error(
+			`${path} must contain valid JSON without duplicate keys.`,
+		);
+	}
+	const value = record(parsed);
+	if (!value) throw new Error(`${path} must contain a JSON object.`);
+	return value;
 }
 
 function profilePath(app: App): string {
 	return normalizePath(`${app.vault.configDir}/${WATCH_PROFILE_FILENAME}`);
 }
 
-function legacyProfilePath(app: App): string {
-	return normalizePath(
-		`${app.vault.configDir}/${LEGACY_WATCH_PROFILE_FILENAME}`,
-	);
-}
-
 export async function loadWatchProfile(app: App): Promise<ProfileLoadResult> {
-	const preferredPath = profilePath(app);
-	const path = (await app.vault.adapter.exists(preferredPath))
-		? preferredPath
-		: legacyProfilePath(app);
+	const path = profilePath(app);
 	if (await app.vault.adapter.exists(path)) {
 		try {
-			const parsed: unknown = JSON.parse(
-				await app.vault.adapter.read(path),
-			);
+			const raw = await app.vault.adapter.read(path);
+			if (new TextEncoder().encode(raw).length > 1024 * 1024)
+				throw new Error("Watch profile is too large.");
+			const parsed: unknown = parseProfileJson(raw);
 			const profile = normalizeWatchProfile(parsed);
 			return {
 				profile,
@@ -181,30 +172,6 @@ export async function loadWatchProfile(app: App): Promise<ProfileLoadResult> {
 	};
 }
 
-export async function saveWatchProfile(
-	app: App,
-	targets: readonly WatchedTarget[],
-): Promise<void> {
-	const profile: WatchProfileFile = {
-		schemaVersion: 3,
-		targets: normalizeWatchedTargets(targets),
-	};
-	await writeJson(app, profilePath(app), profile);
-	const legacy = legacyProfilePath(app);
-	if (await app.vault.adapter.exists(legacy))
-		await app.vault.adapter.remove(legacy);
-}
-
-export async function resetWatchProfile(app: App): Promise<WatchProfileFile> {
-	const path = profilePath(app);
-	if (await app.vault.adapter.exists(path))
-		await app.vault.adapter.remove(path);
-	const legacy = legacyProfilePath(app);
-	if (await app.vault.adapter.exists(legacy))
-		await app.vault.adapter.remove(legacy);
-	return builtInWatchProfile();
-}
-
 export function watchProfileDisplayPath(app: App): string {
 	return normalizePath(`${app.vault.configDir}/${WATCH_PROFILE_FILENAME}`);
 }
@@ -218,12 +185,13 @@ export async function pluginSettings(
 	const path = normalizePath(
 		`${app.vault.configDir}/plugins/${id}/data.json`,
 	);
-	return cloneRecord(await readJson(app, path)) ?? {};
+	return readSettingsRecord(app, path);
 }
 
 async function pluginManifest(
 	app: App,
 	id: string,
+	strict = false,
 ): Promise<InstalledTargetSummary | null> {
 	const known = communityManager(app)?.manifests?.[id];
 	if (known) {
@@ -237,7 +205,11 @@ async function pluginManifest(
 	const path = normalizePath(
 		`${app.vault.configDir}/plugins/${id}/manifest.json`,
 	);
-	const manifest = record(await readJson(app, path));
+	const manifest = strict
+		? (await app.vault.adapter.exists(path))
+			? await readSettingsRecord(app, path)
+			: null
+		: record(await readJson(app, path));
 	if (!manifest) return null;
 	return {
 		id,
@@ -252,14 +224,20 @@ async function pluginManifest(
 	};
 }
 
-function pluginEnabled(app: App, id: string): boolean {
+export function pluginEnabled(app: App, id: string): boolean {
 	const manager = communityManager(app);
 	return Boolean(manager?.enabledPlugins?.has(id) || manager?.plugins?.[id]);
 }
 
 function corePluginEntry(app: App, id: string): CorePluginEntry | undefined {
 	const manager = coreManager(app);
-	return manager?.plugins?.[id] ?? manager?.getPluginById?.(id);
+	// A fallback getter is not proof that an ID is registered. An available
+	// registry is authoritative about actual installation.
+	if (manager?.plugins)
+		return Object.hasOwn(manager.plugins, id)
+			? manager.plugins[id]
+			: undefined;
+	return manager?.getPluginById?.(id) ?? undefined;
 }
 
 function corePluginEnabled(app: App, id: string): boolean {
@@ -278,24 +256,18 @@ async function corePluginSettings(
 		cloneRecord(entry?.options) ??
 		cloneRecord(entry?.settings);
 	if (runtime) return runtime;
-	return (
-		cloneRecord(
-			await readJson(
-				app,
-				normalizePath(`${app.vault.configDir}/${id}.json`),
-			),
-		) ?? {}
+	return readSettingsRecord(
+		app,
+		normalizePath(`${app.vault.configDir}/${id}.json`),
 	);
 }
 
 async function obsidianSettings(app: App): Promise<Record<string, unknown>> {
-	const readConfig = async (name: string): Promise<Record<string, unknown>> =>
-		cloneRecord(
-			await readJson(
-				app,
-				normalizePath(`${app.vault.configDir}/${name}.json`),
-			),
-		) ?? {};
+	const readConfig = (name: string): Promise<Record<string, unknown>> =>
+		readSettingsRecord(
+			app,
+			normalizePath(`${app.vault.configDir}/${name}.json`),
+		);
 	const appSettings = await readConfig("app");
 	return {
 		...appSettings,
@@ -327,49 +299,63 @@ export async function auditWatchTargets(
 ): Promise<IntegrationAudit[]> {
 	return Promise.all(
 		targets.map(async (target) => {
-			const manifest =
-				target.kind === "community-plugin"
-					? await pluginManifest(app, target.id)
-					: null;
-			const coreEntry =
-				target.kind === "core-plugin"
-					? corePluginEntry(app, target.id)
-					: undefined;
-			const installed =
-				target.kind === "community-plugin"
-					? manifest !== null
-					: target.kind === "core-plugin"
-						? coreEntry !== undefined
-						: true;
-			const enabled =
-				target.kind === "community-plugin"
-					? installed && pluginEnabled(app, target.id)
-					: target.kind === "core-plugin"
-						? installed && corePluginEnabled(app, target.id)
-						: true;
-			const settings = installed
-				? await targetSettings(app, target.kind, target.id)
-				: {};
-			const checks = auditRecommendations(settings, target.checks);
-			const issues = checks
-				.filter((check) => !check.ok)
-				.map((check) => check.label);
-			return {
-				kind: target.kind,
-				id: target.id,
-				name: target.name,
-				purpose: target.purpose,
-				requireEnabled: target.requireEnabled,
-				installed,
-				enabled,
-				configured:
-					installed &&
-					(!target.requireEnabled || enabled) &&
-					issues.length === 0,
-				version: manifest?.version ?? null,
-				checks,
-				issues,
-			};
+			try {
+				const manifest =
+					target.kind === "community-plugin"
+						? await pluginManifest(app, target.id, true)
+						: null;
+				const coreEntry =
+					target.kind === "core-plugin"
+						? corePluginEntry(app, target.id)
+						: undefined;
+				const installed =
+					target.kind === "community-plugin"
+						? manifest !== null
+						: target.kind === "core-plugin"
+							? coreEntry !== undefined
+							: true;
+				const enabled =
+					target.kind === "community-plugin"
+						? installed && pluginEnabled(app, target.id)
+						: target.kind === "core-plugin"
+							? installed && corePluginEnabled(app, target.id)
+							: true;
+				const settings = installed
+					? await targetSettings(app, target.kind, target.id)
+					: {};
+				const checks = auditRecommendations(settings, target.checks);
+				const issues = checks
+					.filter((check) => !check.ok)
+					.map((check) => check.label);
+				return {
+					kind: target.kind,
+					id: target.id,
+					name: target.name,
+					purpose: target.purpose,
+					requireEnabled: target.requireEnabled,
+					installed,
+					enabled,
+					configured:
+						installed &&
+						(!target.requireEnabled || enabled) &&
+						issues.length === 0,
+					version: manifest?.version ?? null,
+					checks,
+					issues,
+				};
+			} catch (error) {
+				return {
+					...target,
+					installed: false,
+					enabled: false,
+					configured: false,
+					version: null,
+					checks: auditRecommendations({}, target.checks),
+					issues: [],
+					unavailable:
+						error instanceof Error ? error.message : String(error),
+				};
+			}
 		}),
 	);
 }
@@ -471,20 +457,33 @@ function communityListIds(value: unknown): string[] {
 
 export async function communityInstallManagerWatches(
 	app: App,
+	source?: { list: unknown; settings: unknown },
 ): Promise<WatchedTarget[]> {
-	const settingsValue = await readJson(
-		app,
-		normalizePath(`${app.vault.configDir}/community-plugins-settings.json`),
-	);
-	const listValue = await readJson(
-		app,
-		normalizePath(`${app.vault.configDir}/community-plugins-list.json`),
-	);
+	const settingsValue = source
+		? source.settings
+		: await readJson(
+				app,
+				normalizePath(
+					`${app.vault.configDir}/community-plugins-settings.json`,
+				),
+			);
+	const listValue = source
+		? source.list
+		: await readJson(
+				app,
+				normalizePath(
+					`${app.vault.configDir}/community-plugins-list.json`,
+				),
+			);
 	const settings = record(settingsValue) ?? {};
 	const ids = new Set([
 		...communityListIds(listValue),
 		...Object.keys(settings),
 	]);
+	if ([...ids].some((id) => !/^[a-z0-9][a-z0-9._-]*$/i.test(id)))
+		throw new Error(
+			"Community Install Manager contains an unsafe plugin ID. Review its profiles before importing.",
+		);
 	return Promise.all(
 		[...ids].map(async (id) => {
 			const manifest = await pluginManifest(app, id);
@@ -509,34 +508,6 @@ export async function communityInstallManagerWatches(
 	);
 }
 
-export async function exportCommunityInstallManagerProfile(
-	app: App,
-	targets: readonly WatchedTarget[],
-): Promise<CommunityProfileExportResult> {
-	const listPath = normalizePath(
-		`${app.vault.configDir}/community-plugins-list.json`,
-	);
-	const settingsPath = normalizePath(
-		`${app.vault.configDir}/community-plugins-settings.json`,
-	);
-	const exported = buildCommunityManagerExport(
-		targets,
-		await readJson(app, listPath),
-		await readJson(app, settingsPath),
-	);
-	await writeJson(app, listPath, exported.pluginList);
-	await writeJson(app, settingsPath, exported.settings);
-	return {
-		addedPlugins: exported.addedPlugins,
-		exportedSettings: exported.exportedSettings,
-		skippedChecks: exported.skippedChecks,
-	};
-}
-
-export function isCoreUniqueNoteCreatorEnabled(app: App): boolean {
-	return corePluginEnabled(app, "zk-prefixer");
-}
-
 function optionPage(id?: string): { id: string; name: string } {
 	return (
 		OBSIDIAN_OPTION_PAGES.find((page) => page.id === id) ??
@@ -554,6 +525,7 @@ function settingsDocuments(app: App): Document[] {
 		manager?.modalEl?.ownerDocument,
 		manager?.containerEl?.ownerDocument,
 		manager?.activeTab?.containerEl?.ownerDocument,
+		window.activeDocument,
 		document,
 	].filter(
 		(candidate, index, documents): candidate is Document =>
@@ -609,6 +581,49 @@ function clickSettingsNavigation(app: App, label: string): boolean {
 
 const TOOLKIT_SETTINGS_ID = "root-books-workspace";
 const RETURN_SLIP_CLASS = "root-books-settings-return-slip";
+const CORE_PLUGIN_SETTINGS_ID = "plugins";
+const settingsNavigation = new WeakMap<App, symbol>();
+
+/** Open the indexed native page, using its rendered navigation rather than private page APIs. */
+export async function openWorkspaceSyncPage(
+	app: App,
+	page: "monitoring" | "owners",
+): Promise<boolean> {
+	const manager = settingsManager(app);
+	if (!manager?.open || !manager.openTabById) return false;
+	manager.open();
+	manager.openTabById(TOOLKIT_SETTINGS_ID);
+	const deadline = Date.now() + 3000;
+	let clicked = false;
+	let observedTab = false;
+	do {
+		if (manager.activeTab?.id === TOOLKIT_SETTINGS_ID) observedTab = true;
+		else if (observedTab) return false;
+		const content = settingsContent(app);
+		const visible = (element: HTMLElement) =>
+			element.isConnected && element.offsetParent !== null;
+		const marker = Array.from(
+			content?.querySelectorAll<HTMLElement>("[data-root-books-page]") ??
+				[],
+		).find(
+			(element) =>
+				element.dataset.rootBooksPage === page && visible(element),
+		);
+		if (marker) return true;
+		if (observedTab && !clicked) {
+			const entry = exactSettingRow(
+				content,
+				page === "monitoring" ? "Monitoring" : "Feature owners",
+			);
+			if (entry && visible(entry)) {
+				entry.click();
+				clicked = true;
+			}
+		}
+		await wait(50);
+	} while (Date.now() < deadline);
+	return false;
+}
 
 export function watchReturnAnchor(
 	target: Pick<WatchedTarget, "kind" | "id">,
@@ -655,10 +670,15 @@ function closeNestedSettingsModals(app: App): void {
 async function restoreToolkitReturnPoint(
 	app: App,
 	anchor: string,
+	focusLabel?: string,
 ): Promise<void> {
 	const manager = settingsManager(app);
 	closeNestedSettingsModals(app);
-	manager?.openTabById?.(TOOLKIT_SETTINGS_ID);
+	if (anchor.startsWith("service-settings:"))
+		await openWorkspaceSyncPage(app, "owners");
+	else if (/^(community-plugin|core-plugin|obsidian):/.test(anchor))
+		await openWorkspaceSyncPage(app, "monitoring");
+	else manager?.openTabById?.(TOOLKIT_SETTINGS_ID);
 	const deadline = Date.now() + 5000;
 	do {
 		const content = settingsContent(app);
@@ -672,7 +692,15 @@ async function restoreToolkitReturnPoint(
 		if (target) {
 			const details = target.closest<HTMLDetailsElement>("details");
 			if (details) details.open = true;
-			focusSettingRow(target);
+			// The native page's opening animation can reset focus after rendering.
+			// Restore the originating action after that transition, without another input.
+			await wait(200);
+			if (
+				manager?.activeTab?.id !== TOOLKIT_SETTINGS_ID ||
+				!target.isConnected
+			)
+				return;
+			focusSettingRow(target, focusLabel);
 			return;
 		}
 		await wait(50);
@@ -683,6 +711,9 @@ async function installSettingsReturnSlip(
 	app: App,
 	destinationId: string,
 	anchor: string,
+	onReturn?: () => void,
+	preferCommunityBrowser = false,
+	focusLabel?: string,
 ): Promise<void> {
 	if (!(await waitForSettingsModal(app, 3000))) return;
 	const destinationDeadline = Date.now() + 3000;
@@ -694,8 +725,21 @@ async function installSettingsReturnSlip(
 	if (settingsManager(app)?.activeTab?.id !== destinationId) return;
 	removeReturnSlips(app);
 	const manager = settingsManager(app);
-	const settingsDocument =
+	let settingsDocument =
 		manager?.win?.document ?? settingsModal(app)?.ownerDocument;
+	if (preferCommunityBrowser) {
+		const deadline = Date.now() + 3000;
+		do {
+			const browserDocument = settingsDocuments(app).find((candidate) =>
+				candidate.querySelector(".mod-community-modal"),
+			);
+			if (browserDocument) {
+				settingsDocument = browserDocument;
+				break;
+			}
+			await wait(50);
+		} while (Date.now() < deadline);
+	}
 	if (!settingsDocument) return;
 	const slip = settingsDocument.body.createEl("button");
 	slip.type = "button";
@@ -703,7 +747,11 @@ async function installSettingsReturnSlip(
 	slip.textContent = "← Return to Quartz Workspace Sync";
 	slip.setAttribute(
 		"aria-label",
-		"Return to the same watched item in Quartz Workspace Sync",
+		onReturn
+			? "Return to the same compatible plugin"
+			: anchor.startsWith("service-settings:")
+				? "Return to the same feature owner in Quartz Workspace Sync"
+				: "Return to the same watched item in Quartz Workspace Sync",
 	);
 	const view = settingsDocument.defaultView;
 	let intervalId: number | undefined;
@@ -713,11 +761,23 @@ async function installSettingsReturnSlip(
 	};
 	slip.addEventListener("click", () => {
 		cleanup();
-		void restoreToolkitReturnPoint(app, anchor);
+		if (
+			preferCommunityBrowser &&
+			settingsDocument !== manager?.win?.document &&
+			settingsDocument?.body.classList.contains("is-popout-modal")
+		)
+			view?.close();
+		if (onReturn) {
+			closeNestedSettingsModals(app);
+			manager?.win?.focus();
+			manager?.openTabById?.(TOOLKIT_SETTINGS_ID);
+			(manager?.win ?? window).setTimeout(onReturn, 50);
+		} else void restoreToolkitReturnPoint(app, anchor, focusLabel);
 	});
 	intervalId = view?.setInterval(() => {
 		if (
 			!slip.isConnected ||
+			view?.closed ||
 			settingsManager(app)?.activeTab?.id !== destinationId
 		)
 			cleanup();
@@ -734,30 +794,52 @@ export async function enableWatchedTarget(
 	app: App,
 	target: Pick<WatchedTarget, "kind" | "id">,
 ): Promise<boolean> {
-	const manager =
-		target.kind === "community-plugin"
-			? communityManager(app)
-			: target.kind === "core-plugin"
-				? coreManager(app)
-				: undefined;
+	if (target.kind === "core-plugin") {
+		const entry = corePluginEntry(app, target.id);
+		if (!entry) return false;
+		if (corePluginEnabled(app, target.id)) return true;
+		if (!entry.enable) return false;
+		await entry.enable(true);
+		return corePluginEnabled(app, target.id);
+	}
+	if (target.kind !== "community-plugin") return false;
+	if (!(await pluginManifest(app, target.id, true))) return false;
+	if (pluginEnabled(app, target.id)) return true;
+	const manager = communityManager(app);
 	if (!manager) return false;
 	if (manager.enablePluginAndSave)
 		await manager.enablePluginAndSave(target.id);
 	else if (manager.enablePlugin) await manager.enablePlugin(target.id);
 	else return false;
-	return target.kind === "community-plugin"
-		? pluginEnabled(app, target.id)
-		: corePluginEnabled(app, target.id);
+	return pluginEnabled(app, target.id);
 }
 
 export function openCommunityPluginInstallPage(
 	app: App,
 	pluginId: string,
 	returnAnchor: string,
+	onReturn?: () => void,
+	returnAction?: string,
 ): void {
 	if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(pluginId)) return;
+	const focusLabel = returnAction ?? returnActionLabel(app);
+	openCommunityPluginSettings(app);
 	window.open(`obsidian://show-plugin?id=${encodeURIComponent(pluginId)}`);
-	void installSettingsReturnSlip(app, "community-plugins", returnAnchor);
+	void installSettingsReturnSlip(
+		app,
+		"community-plugins",
+		returnAnchor,
+		onReturn,
+		true,
+		focusLabel,
+	);
+}
+
+function returnActionLabel(app: App): string | undefined {
+	const active = settingsContent(app)?.ownerDocument.activeElement;
+	return active?.tagName === "BUTTON"
+		? active.textContent?.trim() || undefined
+		: undefined;
 }
 
 export function openTargetSettings(
@@ -765,8 +847,13 @@ export function openTargetSettings(
 	target: WatchedTarget,
 	settingsTab?: string,
 	returnAnchor = watchReturnAnchor(target),
+	onReturn?: () => void,
+	returnAction?: string,
 ): void {
 	const manager = settingsManager(app);
+	const navigation = Symbol();
+	settingsNavigation.set(app, navigation);
+	const focusLabel = returnAction ?? returnActionLabel(app);
 	manager?.open?.();
 	if (target.kind === "community-plugin" && !pluginEnabled(app, target.id)) {
 		manager?.openTabById?.("community-plugins");
@@ -774,31 +861,65 @@ export function openTargetSettings(
 			() => clickSettingsNavigation(app, "Community plugins"),
 			80,
 		);
-		void installSettingsReturnSlip(app, "community-plugins", returnAnchor);
+		void installSettingsReturnSlip(
+			app,
+			"community-plugins",
+			returnAnchor,
+			onReturn,
+			false,
+			focusLabel,
+		);
 		return;
 	}
-	if (target.kind === "core-plugin" && !corePluginEnabled(app, target.id)) {
-		manager?.openTabById?.("core-plugins");
+	if (
+		target.kind === "core-plugin" &&
+		(!corePluginEnabled(app, target.id) ||
+			!manager?.pluginTabs?.some((tab) => tab.id === target.id))
+	) {
+		manager?.openTabById?.(CORE_PLUGIN_SETTINGS_ID);
 		window.setTimeout(
 			() => clickSettingsNavigation(app, "Core plugins"),
 			80,
 		);
-		void installSettingsReturnSlip(app, "core-plugins", returnAnchor);
+		void installSettingsReturnSlip(
+			app,
+			CORE_PLUGIN_SETTINGS_ID,
+			returnAnchor,
+			onReturn,
+			false,
+			focusLabel,
+		);
 		return;
 	}
 	const tab = target.kind === "obsidian" ? optionPage(settingsTab) : null;
 	const destinationId = tab?.id ?? target.id;
 	manager?.openTabById?.(destinationId);
 	if (tab) {
-		window.setTimeout(() => clickSettingsNavigation(app, tab.name), 80);
-		window.setTimeout(() => clickSettingsNavigation(app, tab.name), 300);
+		const navigate = (): void => {
+			if (
+				settingsNavigation.get(app) === navigation &&
+				manager?.activeTab?.id === destinationId &&
+				settingsModal(app)
+			)
+				clickSettingsNavigation(app, tab.name);
+		};
+		window.setTimeout(navigate, 80);
+		window.setTimeout(navigate, 300);
 	}
-	void installSettingsReturnSlip(app, destinationId, returnAnchor);
+	void installSettingsReturnSlip(
+		app,
+		destinationId,
+		returnAnchor,
+		onReturn,
+		false,
+		focusLabel,
+	);
 }
 
 function normalizedText(value: string): string {
 	return value
 		.toLocaleLowerCase()
+		.replaceAll(/\bcolour\b/g, "color")
 		.replaceAll(/[^a-z0-9]+/g, " ")
 		.trim();
 }
@@ -846,12 +967,20 @@ function exactSettingRow(
 	);
 }
 
-function focusSettingRow(row: HTMLElement): boolean {
+function focusSettingRow(row: HTMLElement, label?: string): boolean {
 	row.classList.add("root-books-setting-focus");
 	row.scrollIntoView({ behavior: "smooth", block: "center" });
-	const control = row.querySelector<HTMLElement>(
-		"input, select, textarea, button, [tabindex]:not([tabindex='-1'])",
-	);
+	const control =
+		(label
+			? Array.from(row.querySelectorAll<HTMLElement>("button")).find(
+					(button) =>
+						normalizedText(button.textContent ?? "") ===
+						normalizedText(label),
+				)
+			: undefined) ??
+		row.querySelector<HTMLElement>(
+			"input, select, textarea, button, [tabindex]:not([tabindex='-1'])",
+		);
 	if (control) control.focus({ preventScroll: true });
 	else {
 		row.tabIndex = -1;
@@ -955,11 +1084,14 @@ function internalSettingsTabs(app: App): HTMLElement[] {
 async function focusExactSettingAcrossInternalTabs(
 	app: App,
 	label: string,
+	isCurrent: () => boolean,
 ): Promise<boolean> {
 	const tabs = internalSettingsTabs(app).slice(0, 24);
 	for (const tab of tabs) {
+		if (!isCurrent()) return false;
 		tab.click();
 		await wait(100);
+		if (!isCurrent()) return false;
 		if (focusExactSetting(app, label)) return true;
 	}
 	return false;
@@ -968,11 +1100,14 @@ async function focusExactSettingAcrossInternalTabs(
 async function focusMatchingSettingAcrossInternalTabs(
 	app: App,
 	candidates: readonly string[],
+	isCurrent: () => boolean,
 ): Promise<boolean> {
 	const tabs = internalSettingsTabs(app).slice(0, 24);
 	for (const tab of tabs) {
+		if (!isCurrent()) return false;
 		tab.click();
 		await wait(100);
+		if (!isCurrent()) return false;
 		if (focusMatchingSetting(app, candidates)) return true;
 	}
 	return false;
@@ -994,13 +1129,16 @@ async function focusNestedSetting(
 	app: App,
 	parentLabel: string,
 	childLabel: string,
+	isCurrent: () => boolean,
 ): Promise<boolean> {
 	let parent = exactSettingRow(settingsContent(app), parentLabel);
 	if (!parent) {
 		const tabs = internalSettingsTabs(app).slice(0, 24);
 		for (const tab of tabs) {
+			if (!isCurrent()) return false;
 			tab.click();
 			await wait(100);
+			if (!isCurrent()) return false;
 			parent = exactSettingRow(settingsContent(app), parentLabel);
 			if (parent) break;
 		}
@@ -1013,6 +1151,7 @@ async function focusNestedSetting(
 	manage.click();
 	for (const delay of [100, 200, 400, 800]) {
 		await wait(delay);
+		if (!isCurrent()) return false;
 		for (const modal of visibleNestedModals(app)) {
 			const child = exactSettingRow(modal, childLabel);
 			if (child) return focusSettingRow(child);
@@ -1045,30 +1184,60 @@ export async function openTargetSetting(
 	returnAnchor = watchReturnAnchor(target, path),
 ): Promise<boolean> {
 	openTargetSettings(app, target, settingsTab, returnAnchor);
+	const navigation = settingsNavigation.get(app);
+	const destinationId =
+		target.kind === "obsidian" ? optionPage(settingsTab).id : target.id;
+	const isCurrent = (): boolean =>
+		settingsNavigation.get(app) === navigation &&
+		settingsManager(app)?.activeTab?.id === destinationId &&
+		settingsModal(app) !== null;
 	if (!(await waitForSettingsModal(app, 3000))) return false;
+	// Options navigation re-renders at 300ms; native page autofocus also settles
+	// after opening. Locate the final row, rather than focus a discarded control.
+	await wait(400);
+	if (!isCurrent()) return false;
+	// The stored Options key is still `theme`; Obsidian calls the control
+	// "Base colour scheme" in its current native page. Prefer its exact row to
+	// the separate installed-themes picker, even for a derived "Theme" label.
+	if (target.kind === "obsidian" && path === "appearance.theme")
+		if (focusExactSetting(app, "Base color scheme")) return true;
 	const candidates = [settingsLabel ?? "", label, readablePath(path)];
-	await wait(100);
 	if (
 		settingsLabel &&
 		settingsChildLabel &&
-		(await focusNestedSetting(app, settingsLabel, settingsChildLabel))
+		(await focusNestedSetting(
+			app,
+			settingsLabel,
+			settingsChildLabel,
+			isCurrent,
+		))
 	)
 		return true;
+	if (!isCurrent()) return false;
 	if (settingsLabel && focusExactSetting(app, settingsLabel)) return true;
 	if (
 		settingsLabel &&
-		(await focusExactSettingAcrossInternalTabs(app, settingsLabel))
+		(await focusExactSettingAcrossInternalTabs(
+			app,
+			settingsLabel,
+			isCurrent,
+		))
 	)
 		return true;
+	if (!isCurrent()) return false;
 	if (settingsLabel && focusExactSettingByTabOrder(app, settingsLabel))
 		return true;
 	if (focusMatchingSetting(app, candidates)) return true;
-	if (await focusMatchingSettingAcrossInternalTabs(app, candidates))
+	if (
+		await focusMatchingSettingAcrossInternalTabs(app, candidates, isCurrent)
+	)
 		return true;
 
+	if (!isCurrent()) return false;
 	searchSettings(app, settingsLabel ?? label);
 	for (const delay of [100, 200, 400, 800]) {
 		await wait(delay);
+		if (!isCurrent()) return false;
 		if (settingsLabel && focusExactSetting(app, settingsLabel)) return true;
 		if (focusMatchingSetting(app, candidates)) return true;
 	}
