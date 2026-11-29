@@ -596,6 +596,12 @@ export class CompatibleDiscoveryModal extends Modal {
 			);
 			if (
 				this.hostFilter === "quartz" ||
+				this.providers.some(
+					(provider) =>
+						provider.host === "obsidian" &&
+						provider.installation.kind === "obsidian-community" &&
+						provider.installation.id === local.pluginId,
+				) ||
 				(this.installedOnly && !installed) ||
 				!`${local.name} ${local.description} ${local.keys.join(" ")}`
 					.toLowerCase()
@@ -612,11 +618,11 @@ export class CompatibleDiscoveryModal extends Modal {
 				else this.expanded.delete(local.pluginId);
 			});
 			card.createEl("summary", {
-				text: `${local.name} · Local development`,
+				text: `${local.name} · Plugin shortcut`,
 			});
 			card.createEl("p", { text: local.description });
 			card.createEl("p", {
-				text: `Properties: ${local.keys.join(", ")}. Public provider review and installation listing are pending publication.`,
+				text: `Properties: ${local.keys.join(", ")}. This catalog snapshot has no reviewed entry for this plugin.`,
 			});
 			if (
 				installed &&
