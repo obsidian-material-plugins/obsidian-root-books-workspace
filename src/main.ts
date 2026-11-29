@@ -1,278 +1,401 @@
-import { Notice, Plugin, TFile, TFolder, normalizePath } from "obsidian";
-import { CreatedFromFilenameSync } from "./created-from-filename";
+import { Notice, Plugin } from "obsidian";
+import type { Modal } from "obsidian";
+import { readBookHealthCapability } from "./book-health-api";
 import {
-	buildConventionManifest,
-	readConventionManifest,
-	saveConventionManifest,
-} from "./convention-manifest";
-import { BookDecorations } from "./decorations";
-import { FolderNoteTitleSync } from "./folder-note-titles";
-import {
-	FolderNoteConventionResolver,
-	normalizeNoteBasename,
-} from "./folder-note-convention";
-import {
-	auditWatchTargets,
-	exportCommunityInstallManagerProfile,
-	loadWatchProfile,
-	resetWatchProfile,
-	saveWatchProfile,
-} from "./integrations";
+	CompanionHandoff,
+	COMPANION_SERVICES,
+	publishCoordinator,
+	readCoordinatorFence,
+} from "./companion-integration";
+import type {
+	CompanionService,
+	CoordinatorApi,
+	HandoffResult,
+} from "./companion-integration";
+import { isCompanionEnabled } from "./companion-settings";
+import { FolderNoteConventionResolver } from "./folder-note-convention";
+import { auditWatchTargets, loadWatchProfile } from "./integrations";
 import { watchAuditIssueKeys } from "./integration-audit";
-import { NewNotePipeline } from "./new-note-pipeline";
-import { planNoteRenames } from "./note-rename-plan";
-import type { NoteRenamePlan } from "./note-rename-plan";
 import { normalizePropertyOrder } from "./property-organizer";
 import { RootBooksWorkspaceSettingTab } from "./settings";
 import { SettingsNoteOrganizer } from "./settings-note-organizer";
-import { SortingCoordinator } from "./sorting";
+import { ManagedPropertyMarker } from "./managed-property-marker";
+import { GlobalDefaultsController } from "./global-defaults";
+import { PORTABLE_PROPERTIES } from "./property-organizer";
+import { PropertyPreferences } from "./property-preferences";
+import { GlobalDefaultsModal } from "./defaults-modal";
 import { DEFAULT_SETTINGS } from "./types";
 import type {
 	RootBooksWorkspaceSettings,
 	RuntimeCoordinatorState,
 	WatchedTarget,
 } from "./types";
-import { registerUniqueNoteAction } from "./unique-note";
-
+import { serviceSettingsAccess } from "./service-settings";
+import { WatchAuditState } from "./watch-state";
+import { CompatibleDiscoveryModal } from "./compatible-discovery";
+import { openWorkspaceSyncPage } from "./integrations";
+import { WatchProfileController } from "./profile-review";
 const WATCH_AUDIT_INTERVAL_MS = 3000;
-
+const OWNERS: { id: string; services: CompanionService[] }[] = [
+	{ id: "book-workspace", services: ["book-appearance", "book-naming"] },
+	{ id: "inherited-note-workflow", services: ["note-workflow"] },
+];
 export default class RootBooksWorkspacePlugin extends Plugin {
-	settings: RootBooksWorkspaceSettings = { ...DEFAULT_SETTINGS };
+	settings: RootBooksWorkspaceSettings = structuredClone(DEFAULT_SETTINGS);
 	watchTargets: WatchedTarget[] = [];
 	watchProfileHasOverride = false;
+	readonly folderNoteConvention = new FolderNoteConventionResolver(this.app);
 	private initialized = false;
-	readonly folderNoteConvention = new FolderNoteConventionResolver(
+	private closing = false;
+	readonly watchProfiles = new WatchProfileController(
 		this.app,
-		this.settings,
+		() => this.reloadWatchProfile(),
+		() => {
+			if (this.closing) throw new Error("The coordinator is stopping.");
+		},
 	);
-	private sorting: SortingCoordinator | null = null;
-	private pipeline: NewNotePipeline | null = null;
-	private createdFromFilename: CreatedFromFilenameSync | null = null;
-	private folderTitles: FolderNoteTitleSync | null = null;
-	private decorations: BookDecorations | null = null;
+	private readonly dialogs = new Set<Modal>();
+	readonly propertyPreferences = new PropertyPreferences(
+		this.settings,
+		() => this.saveSettings(),
+		() => this.applyPropertySettings(),
+		() => {
+			if (this.closing) throw new Error("Property tools are stopping.");
+		},
+	);
+	readonly globalDefaults = new GlobalDefaultsController(
+		this.app,
+		this.folderNoteConvention,
+		() => this.noteOrganizer?.currentProperties() ?? PORTABLE_PROPERTIES,
+		() => {
+			if (this.closing || !this.initialized)
+				throw new Error(
+					"Property tools are not running yet. Reopen after workspace startup.",
+				);
+		},
+	);
 	private noteOrganizer: SettingsNoteOrganizer | null = null;
-	private filenameDateSyncActive = false;
+	private propertyMarker: ManagedPropertyMarker | null = null;
 	private watchProfileLoadError: string | null = null;
 	private previousWatchIssueKeys = new Set<string>();
 	private watchAuditRunning = false;
-
-	async onload(): Promise<void> {
-		await this.loadSettings();
-		await this.folderNoteConvention.refreshDetection();
-		try {
-			let manifest = await readConventionManifest(this.app);
-			if (!manifest) {
-				const initial = this.folderNoteConvention.snapshot();
-				manifest = buildConventionManifest(initial);
-				await saveConventionManifest(this.app, initial);
-			}
-			this.folderNoteConvention.adopt(manifest);
-		} catch (error) {
-			new Notice(
-				`Could not publish the note convention: ${error instanceof Error ? error.message : String(error)}`,
-			);
-		}
-		this.addSettingTab(new RootBooksWorkspaceSettingTab(this.app, this));
-		this.app.workspace.onLayoutReady(() => void this.initialize());
+	private settingsSave: Promise<void> = Promise.resolve();
+	private settingsTab: RootBooksWorkspaceSettingTab | null = null;
+	private readonly watchState = new WatchAuditState(() =>
+		this.settingsTab?.refreshMetadata(),
+	);
+	watchAuditSnapshot() {
+		return this.watchState.current();
 	}
-
-	private async initialize(): Promise<void> {
-		if (this.initialized) return;
-		this.initialized = true;
-
-		this.sorting = new SortingCoordinator(this);
-		this.pipeline = new NewNotePipeline(
-			this,
-			this.sorting,
-			this.folderNoteConvention,
+	private settingsOwnershipKey = "";
+	readonly companionResults = new Map<string, HandoffResult>();
+	private readonly companionHandoff = new CompanionHandoff();
+	private closeCoordinatorFence:
+		((draining: Promise<void>) => void) | undefined;
+	readonly compatiblePluginCoordinatorApi: CoordinatorApi = {
+		apiVersion: 1,
+		adopt: async (api, id, services) => {
+			try {
+				const result = await this.companionHandoff.adopt(
+					api,
+					id,
+					services,
+				);
+				this.companionResults.set(id, result);
+				return result;
+			} finally {
+				this.refreshSettingsOwnership();
+			}
+		},
+		release: async (api) => {
+			try {
+				return await this.companionHandoff.release(api);
+			} finally {
+				this.refreshSettingsOwnership();
+			}
+		},
+	};
+	private refreshSettingsOwnership(): void {
+		if (this.closing) return;
+		const key = JSON.stringify(
+			COMPANION_SERVICES.map((service) =>
+				this.serviceSettingsAccess(service),
+			),
 		);
-		this.folderTitles = new FolderNoteTitleSync(
-			this,
-			this.folderNoteConvention,
+		if (key === this.settingsOwnershipKey) return;
+		this.settingsOwnershipKey = key;
+		this.settingsTab?.refreshMetadata();
+	}
+	serviceSettingsAccess(service: CompanionService) {
+		const id =
+			service === "note-workflow"
+				? "inherited-note-workflow"
+				: "book-workspace";
+		return serviceSettingsAccess(
+			this.companionHandoff,
+			service,
+			this.companionResults.get(id),
 		);
-		this.decorations = new BookDecorations(
-			this,
-			this.settings,
-			this.folderNoteConvention,
+	}
+	companionOwnership() {
+		return (
+			[
+				["book-appearance", "Book appearance"],
+				["book-naming", "Settings-note filenames"],
+				["note-workflow", "Note workflow"],
+			] as const
+		).map(([service, label]) => ({
+			service,
+			label,
+			message: this.serviceSettingsAccess(service).message,
+			candidates: this.companionHandoff.isConflicted(service)
+				? this.companionHandoff
+						.candidates(service)
+						.map((api) => api.pluginId)
+				: [],
+		}));
+	}
+	readBookHealth() {
+		return readBookHealthCapability(
+			this.companionHandoff.provider("book-appearance"),
 		);
-		registerUniqueNoteAction(
-			this,
-			this.settings,
-			this.pipeline,
-			this.folderNoteConvention,
+	}
+	async onload(): Promise<void> {
+		await readCoordinatorFence()?.draining;
+		await this.loadSettings();
+		this.closeCoordinatorFence = publishCoordinator(
+			this.compatiblePluginCoordinatorApi,
 		);
-
-		await this.pipeline.start();
-		this.createdFromFilename = new CreatedFromFilenameSync(
-			this,
-			this.settings,
-			() => this.saveSettings(),
-			this.sorting,
-			this.folderNoteConvention,
+		try {
+			await this.folderNoteConvention.refreshAppliedConvention(true);
+		} catch (error) {
+			new Notice("Settings-note tools are paused: " + String(error));
+		}
+		this.settingsTab = new RootBooksWorkspaceSettingTab(this.app, this);
+		this.addSettingTab(this.settingsTab);
+		this.addCommand({
+			id: "open-monitoring",
+			name: "Open monitoring",
+			callback: () => {
+				if (this.closing) return;
+				void openWorkspaceSyncPage(this.app, "monitoring").then(
+					(opened) => {
+						if (!opened && !this.closing)
+							new Notice(
+								"Open Quartz Workspace Sync settings and choose Monitoring.",
+							);
+					},
+				);
+			},
+		});
+		this.addCommand({
+			id: "arrange-shared-properties",
+			name: "Arrange shared properties",
+			callback: () => this.openCompatiblePlugins("order"),
+		});
+		this.addCommand({
+			id: "browse-compatible-plugins",
+			name: "Browse compatible plugins",
+			callback: () => this.openCompatiblePlugins("discover"),
+		});
+		this.app.workspace.onLayoutReady(
+			() =>
+				void this.initialize().catch(
+					(error) =>
+						new Notice(
+							"Workspace monitoring could not start: " +
+								String(error),
+						),
+				),
 		);
-		await this.createdFromFilename.start();
-		this.filenameDateSyncActive = true;
-		this.folderTitles.start();
-		this.decorations.start();
+	}
+	private startPropertyTools(): void {
 		this.noteOrganizer = new SettingsNoteOrganizer(
 			this,
 			this.folderNoteConvention,
 			this.settings,
 		);
 		this.noteOrganizer.start();
-
+		this.propertyMarker = new ManagedPropertyMarker(
+			this,
+			this.folderNoteConvention,
+		);
+		this.propertyMarker.start();
+	}
+	private async initialize(): Promise<void> {
+		if (this.initialized || this.closing) return;
+		this.initialized = true;
+		this.startPropertyTools();
+		await this.reconcileCompanions();
+		if (this.closing) return;
 		if (this.watchProfileLoadError)
 			new Notice(this.watchProfileLoadError, 10000);
 		if (this.settings.exportWatchProfileOnStartup) {
 			try {
-				await exportCommunityInstallManagerProfile(
-					this.app,
-					this.watchTargets,
-				);
+				const review = await this.watchProfiles.reviewExport();
+				const result = await this.watchProfiles.apply(review, () => {
+					if (this.closing)
+						throw new Error("The coordinator is stopping.");
+				});
+				if (result.reloadWarning) new Notice(result.reloadWarning);
 			} catch (error) {
 				new Notice(
-					`Could not export the Community Install Manager profile: ${error instanceof Error ? error.message : String(error)}`,
+					"Could not export the Community Install Manager profile: " +
+						String(error),
 					10000,
 				);
 			}
 		}
 		await this.startWatchAuditMonitoring();
 	}
-
-	refreshDecorations(): void {
-		this.decorations?.refresh();
+	private async reconcileCompanions(): Promise<void> {
+		if (this.closing) return;
+		const manager = (
+			this.app as typeof this.app & {
+				plugins?: {
+					plugins?: Record<string, unknown>;
+					manifests?: Record<string, unknown>;
+				};
+			}
+		).plugins;
+		for (const definition of OWNERS) {
+			if (isCompanionEnabled(this.app, definition.id)) {
+				let api: unknown;
+				try {
+					const plugin = manager?.plugins?.[definition.id];
+					const descriptor =
+						plugin && typeof plugin === "object"
+							? Object.getOwnPropertyDescriptor(
+									plugin,
+									"compatiblePluginApi",
+								)
+							: undefined;
+					api =
+						descriptor && "value" in descriptor
+							? descriptor.value
+							: undefined;
+				} catch {
+					api = undefined;
+				}
+				this.companionResults.set(
+					definition.id,
+					await this.companionHandoff.adopt(
+						api,
+						definition.id,
+						definition.services,
+					),
+				);
+			} else {
+				const result = await this.companionHandoff.markAbsent(
+					definition.id,
+					definition.services,
+					manager?.manifests &&
+						Object.hasOwn(manager.manifests, definition.id)
+						? "disabled"
+						: "missing",
+				);
+				this.companionResults.set(definition.id, result);
+			}
+		}
+		this.refreshSettingsOwnership();
 	}
-
-	async refreshFolderNoteDetection(): Promise<void> {
-		await this.folderNoteConvention.refreshDetection();
-		await this.pipeline?.refreshConvention();
-		await this.createdFromFilename?.refreshConvention();
-		this.refreshDecorations();
-	}
-
-	openAppearancePicker(): void {
-		this.decorations?.openAppearancePicker();
-	}
-
 	runtimeCoordinatorState(): RuntimeCoordinatorState {
+		const workflow = this.serviceSettingsAccess("note-workflow");
+		const book = this.serviceSettingsAccess("book-appearance");
 		return {
 			initialized: this.initialized,
-			newNotePipeline: this.pipeline !== null,
-			filenameDateSync: this.filenameDateSyncActive,
-			folderTitleSync: this.folderTitles !== null,
-			sorting: this.sorting !== null,
-			bookDecorations: this.decorations !== null,
+			newNotePipeline: workflow.state === "companion",
+			filenameDateSync: workflow.state === "companion",
+			folderTitleSync: workflow.state === "companion",
+			sorting: workflow.state === "companion",
+			bookDecorations: book.state === "companion",
+			...(workflow.state === "companion"
+				? { noteWorkflowProvider: workflow.name }
+				: {}),
+			...(book.state === "companion"
+				? { bookAppearanceProvider: book.name }
+				: {}),
 		};
 	}
-
-	async saveSettings(): Promise<void> {
-		await this.saveData(this.settings);
-	}
-
-	async applyPropertySettings(): Promise<void> {
-		await this.saveSettings();
-		await this.noteOrganizer?.applyToAll();
-	}
-
-	async applyNoteConvention(
-		candidate: RootBooksWorkspaceSettings,
-		preview: NoteRenamePlan,
+	async chooseCompanionProvider(
+		service: CompanionService,
+		id: string,
 	): Promise<void> {
-		const current = this.folderNoteConvention.snapshot();
-		const next = this.folderNoteConvention.preview(candidate);
-		const nextManifest = buildConventionManifest(next);
-		const files = this.app.vault.getAllLoadedFiles();
-		const plan = planNoteRenames(
-			files.map((file) => file.path),
-			files
-				.filter(
-					(file): file is TFolder =>
-						file instanceof TFolder && !file.isRoot(),
-				)
-				.map((folder) => ({ path: folder.path, name: folder.name })),
-			{
-				rootPath: current.rootPath,
-				localPattern: current.pattern,
-				extension: current.extension,
-			},
-			{
-				rootPath: next.rootPath,
-				localPattern: next.pattern,
-				extension: next.extension,
-			},
+		if (this.closing) throw new Error("The coordinator is stopping.");
+		const candidate = this.companionHandoff
+			.candidates(service)
+			.find((api) => api.pluginId === id);
+		if (!candidate)
+			throw new Error(
+				"This provider is no longer available. Reopen settings.",
+			);
+		const result = await this.companionHandoff.chooseProvider(
+			candidate,
+			candidate.services,
 		);
-		if (plan.conflicts.length > 0)
-			throw new Error(
-				`These destinations already exist: ${plan.conflicts.join(", ")}`,
-			);
-		if (JSON.stringify(plan) !== JSON.stringify(preview))
-			throw new Error(
-				"Settings notes changed since this preview. Review the filenames again before applying.",
-			);
-
-		const completed: typeof plan.renames = [];
-		const previous = { ...this.settings };
-		try {
-			for (const rename of plan.renames) {
-				const file = this.app.vault.getAbstractFileByPath(rename.from);
-				if (!(file instanceof TFile))
-					throw new Error(
-						`Settings note disappeared: ${rename.from}`,
-					);
-				await this.app.fileManager.renameFile(file, rename.to);
-				completed.push(rename);
-			}
-			Object.assign(this.settings, candidate);
-			await saveConventionManifest(this.app, next);
-			this.folderNoteConvention.adopt(nextManifest);
-			await this.saveSettings();
-			await this.refreshFolderNoteDetection();
-		} catch (error) {
-			Object.assign(this.settings, previous);
-			const rollbackErrors: string[] = [];
-			for (const rename of completed.reverse()) {
-				try {
-					const file = this.app.vault.getAbstractFileByPath(
-						rename.to,
-					);
-					if (!(file instanceof TFile))
-						throw new Error(`Missing ${rename.to}`);
-					await this.app.fileManager.renameFile(file, rename.from);
-				} catch (rollbackError) {
-					rollbackErrors.push(
-						rollbackError instanceof Error
-							? rollbackError.message
-							: String(rollbackError),
-					);
-				}
-			}
-			await saveConventionManifest(this.app, current).catch(
-				() => undefined,
-			);
-			this.folderNoteConvention.adopt(buildConventionManifest(current));
-			await this.saveSettings().catch(() => undefined);
-			const reason =
-				error instanceof Error ? error.message : String(error);
-			throw new Error(
-				rollbackErrors.length
-					? `${reason}; rollback needs attention: ${rollbackErrors.join(", ")}`
-					: reason,
-			);
-		}
+		this.companionResults.set(id, result);
+		this.refreshSettingsOwnership();
+		if (result.state !== "companion") throw new Error(result.message);
 	}
-
-	async saveWatchTargets(targets: readonly WatchedTarget[]): Promise<void> {
-		await saveWatchProfile(this.app, targets);
-		this.watchTargets = targets.map((target) => structuredClone(target));
-		this.watchProfileHasOverride = true;
+	async saveSettings(): Promise<void> {
+		if (this.closing) throw new Error("The coordinator is stopping.");
+		const snapshot = structuredClone(this.settings);
+		const saved = this.settingsSave
+			.catch(() => undefined)
+			.then(() => this.saveData(snapshot));
+		this.settingsSave = saved;
+		await saved;
 	}
-
-	async resetWatchTargets(): Promise<void> {
-		const profile = await resetWatchProfile(this.app);
-		this.watchTargets = profile.targets;
-		this.watchProfileHasOverride = false;
+	async applyPropertySettings(): Promise<void> {
+		await this.noteOrganizer?.applyToAll();
+		this.propertyMarker?.refresh();
 	}
-
+	showDialog<T extends Modal>(modal: T): void {
+		if (this.closing) return;
+		this.dialogs.add(modal);
+		const close = modal.onClose.bind(modal) as () => void;
+		modal.onClose = () => {
+			this.dialogs.delete(modal);
+			close();
+		};
+		modal.open();
+	}
+	openGlobalDefaults(): void {
+		this.showDialog(new GlobalDefaultsModal(this.app, this.globalDefaults));
+	}
+	openCompatiblePlugins(view: "discover" | "order" = "discover"): void {
+		this.showDialog(
+			new CompatibleDiscoveryModal(
+				this.app,
+				this.settings.propertyOrder,
+				(order, assertActive) =>
+					this.propertyPreferences.setOrder(order, assertActive),
+				view,
+			),
+		);
+	}
+	private async reloadWatchProfile(): Promise<void> {
+		const profile = await loadWatchProfile(this.app);
+		const changed =
+			JSON.stringify([
+				this.watchTargets,
+				this.watchProfileHasOverride,
+				this.watchProfileLoadError,
+			]) !==
+			JSON.stringify([
+				profile.profile.targets,
+				profile.hasOverride,
+				profile.error ?? null,
+			]);
+		this.watchTargets = profile.profile.targets;
+		this.watchProfileHasOverride = profile.hasOverride;
+		this.watchProfileLoadError = profile.error ?? null;
+		if (changed)
+			this.watchState.setProfile(
+				this.watchTargets,
+				this.watchProfileLoadError,
+			);
+	}
 	private notifyAboutWatchIssues(
 		audits: Awaited<ReturnType<typeof auditWatchTargets>>,
 		live = false,
@@ -291,18 +414,24 @@ export default class RootBooksWorkspacePlugin extends Plugin {
 			10000,
 		);
 	}
-
 	private issueKeys(
 		audits: Awaited<ReturnType<typeof auditWatchTargets>>,
 	): Set<string> {
 		return new Set(audits.flatMap((audit) => watchAuditIssueKeys(audit)));
 	}
-
 	private async startWatchAuditMonitoring(): Promise<void> {
-		const audits = await auditWatchTargets(this.app, this.watchTargets);
-		this.previousWatchIssueKeys = this.issueKeys(audits);
-		if (this.settings.notifyOnAuditIssues)
-			this.notifyAboutWatchIssues(audits);
+		const receipt = this.watchState.begin();
+		try {
+			const audits = await auditWatchTargets(this.app, this.watchTargets);
+			if (!this.closing && this.watchState.succeed(receipt, audits)) {
+				this.previousWatchIssueKeys = this.issueKeys(audits);
+				if (this.settings.notifyOnAuditIssues)
+					this.notifyAboutWatchIssues(audits);
+			}
+		} catch (error) {
+			this.watchState.fail(receipt, error);
+		}
+		if (this.closing) return;
 		this.registerInterval(
 			window.setInterval(
 				() => void this.pollWatchAudit(),
@@ -310,12 +439,36 @@ export default class RootBooksWorkspacePlugin extends Plugin {
 			),
 		);
 	}
-
 	private async pollWatchAudit(): Promise<void> {
-		if (this.watchAuditRunning) return;
+		if (this.watchAuditRunning || this.closing) return;
 		this.watchAuditRunning = true;
+		const receipt = this.watchState.begin();
 		try {
+			if (this.initialized && !this.closing) {
+				const before = JSON.stringify([
+					this.folderNoteConvention.issue,
+					this.folderNoteConvention.snapshot(),
+				]);
+				try {
+					await this.folderNoteConvention.refreshAppliedConvention(
+						true,
+					);
+				} catch {
+					/* Surface the current record error without stopping watch audits. */
+				}
+				if (
+					before !==
+					JSON.stringify([
+						this.folderNoteConvention.issue,
+						this.folderNoteConvention.snapshot(),
+					])
+				)
+					this.propertyMarker?.refresh();
+				await this.reconcileCompanions();
+			}
 			const audits = await auditWatchTargets(this.app, this.watchTargets);
+			if (this.closing || !this.watchState.succeed(receipt, audits))
+				return;
 			const currentIssueKeys = this.issueKeys(audits);
 			const newlyProblematic = audits.filter((audit) =>
 				watchAuditIssueKeys(audit).some(
@@ -328,99 +481,66 @@ export default class RootBooksWorkspacePlugin extends Plugin {
 				newlyProblematic.length > 0
 			)
 				this.notifyAboutWatchIssues(newlyProblematic, true);
-		} catch {
-			// A transient read failure is retried on the next interval.
+		} catch (error) {
+			this.watchState.fail(receipt, error);
 		} finally {
 			this.watchAuditRunning = false;
 		}
 	}
-
-	private async loadSettings(): Promise<void> {
-		let stored =
-			(await this.loadData()) as Partial<RootBooksWorkspaceSettings> | null;
-		let migratedPreviewData = false;
-		if (!stored) {
-			const previousPath = normalizePath(
-				`${this.app.vault.configDir}/plugins/obsidian-to-quartz-workspace/data.json`,
-			);
-			if (await this.app.vault.adapter.exists(previousPath)) {
-				try {
-					stored = JSON.parse(
-						await this.app.vault.adapter.read(previousPath),
-					) as Partial<RootBooksWorkspaceSettings>;
-					migratedPreviewData = true;
-				} catch {
-					new Notice(
-						"The preview plugin settings could not be read; default settings will be used.",
-					);
-				}
-			}
-		}
-		const namingMode = stored?.folderNoteNamingMode;
-		const storedRootName = normalizeNoteBasename(
-			stored?.rootWorkflowNoteName,
-			DEFAULT_SETTINGS.rootWorkflowNoteName,
-		);
-		const rootMode = stored?.rootNoteNamingMode;
-		this.settings = Object.assign(this.settings, {
-			schemaVersion: 6,
-			folderNoteNamingMode:
-				namingMode === "folder-notes" ||
-				namingMode === "index" ||
-				namingMode === "folder-name" ||
-				namingMode === "custom"
-					? namingMode
-					: DEFAULT_SETTINGS.folderNoteNamingMode,
-			customFolderNoteName: normalizeNoteBasename(
-				stored?.customFolderNoteName,
-				DEFAULT_SETTINGS.customFolderNoteName,
-			),
-			rootNoteNamingMode:
-				rootMode === "folder-notes" ||
-				rootMode === "index" ||
-				rootMode === "folder-name" ||
-				rootMode === "custom"
-					? rootMode
-					: storedRootName === "index"
-						? "index"
-						: "custom",
-			customRootNoteName: normalizeNoteBasename(
-				stored?.customRootNoteName,
-				storedRootName,
-			),
-			rootWorkflowNoteName: storedRootName,
-			lastValidDateFormat:
-				stored?.lastValidDateFormat ??
-				DEFAULT_SETTINGS.lastValidDateFormat,
-			optionalFilenameTimeFormat:
-				stored?.optionalFilenameTimeFormat ??
-				DEFAULT_SETTINGS.optionalFilenameTimeFormat,
-			colorTabs: stored?.colorTabs ?? DEFAULT_SETTINGS.colorTabs,
-			showBookLabel:
-				stored?.showBookLabel ?? DEFAULT_SETTINGS.showBookLabel,
-			notifyOnAuditIssues:
-				stored?.notifyOnAuditIssues ??
-				DEFAULT_SETTINGS.notifyOnAuditIssues,
-			exportWatchProfileOnStartup:
-				stored?.exportWatchProfileOnStartup ??
-				DEFAULT_SETTINGS.exportWatchProfileOnStartup,
-			propertyPosition:
-				stored?.propertyPosition === "top" ? "top" : "bottom",
-			propertyOrder: normalizePropertyOrder(stored?.propertyOrder),
-			completeGlobalProperties: stored?.completeGlobalProperties === true,
-		});
-		const profile = await loadWatchProfile(this.app);
-		this.watchTargets = profile.profile.targets;
-		this.watchProfileHasOverride = profile.hasOverride;
-		this.watchProfileLoadError = profile.error ?? null;
-		if (migratedPreviewData) await this.saveSettings();
+	async recheckWatches(): Promise<void> {
+		if (this.closing) return;
+		await this.reloadWatchProfile();
+		await this.pollWatchAudit();
 	}
-
+	private async loadSettings(): Promise<void> {
+		const raw: unknown = await this.loadData();
+		if (
+			raw !== null &&
+			raw !== undefined &&
+			(!raw ||
+				typeof raw !== "object" ||
+				Array.isArray(raw) ||
+				(raw as Record<string, unknown>).schemaVersion !== 7)
+		)
+			throw new Error(
+				"Unsupported Quartz Workspace Sync settings schema. Use current schemaVersion 7 settings.",
+			);
+		const stored = (raw ?? {}) as Partial<RootBooksWorkspaceSettings>;
+		Object.assign(this.settings, {
+			schemaVersion: 7,
+			notifyOnAuditIssues:
+				typeof stored.notifyOnAuditIssues === "boolean"
+					? stored.notifyOnAuditIssues
+					: true,
+			exportWatchProfileOnStartup:
+				stored.exportWatchProfileOnStartup === true,
+			propertyPosition:
+				stored.propertyPosition === "top" ? "top" : "bottom",
+			propertyOrder: normalizePropertyOrder(stored.propertyOrder),
+			completeGlobalProperties: stored.completeGlobalProperties === true,
+		});
+		await this.reloadWatchProfile();
+	}
 	onunload(): void {
-		this.pipeline?.dispose();
-		this.folderTitles?.dispose();
-		this.sorting?.dispose();
-		this.decorations?.dispose();
-		this.noteOrganizer?.dispose();
+		this.closing = true;
+		this.watchState.stop();
+		this.settingsTab?.dispose();
+		for (const modal of [...this.dialogs]) modal.close();
+		const draining = Promise.all([
+			this.companionHandoff.shutdown(),
+			this.noteOrganizer?.dispose(),
+			this.globalDefaults.dispose(),
+			this.propertyPreferences.drain(),
+			this.watchProfiles.dispose(),
+			this.settingsSave,
+		]).then(() => undefined);
+		this.closeCoordinatorFence?.(draining);
+		void draining.catch((error) =>
+			console.warn(
+				"Could not drain workspace coordination during shutdown",
+				error,
+			),
+		);
+		this.propertyMarker?.dispose();
 	}
 }

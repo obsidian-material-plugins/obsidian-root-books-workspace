@@ -162,6 +162,116 @@ export function normalizeWatchProfile(value: unknown): WatchProfileFile {
 	const profile = record(value);
 	if (profile?.schemaVersion !== 3)
 		throw new Error("Unsupported watch profile schema.");
+	const only = (item: Record<string, unknown>, allowed: string[]) =>
+		Object.keys(item).every((key) => allowed.includes(key));
+	if (
+		!only(profile, ["schemaVersion", "targets"]) ||
+		!Array.isArray(profile.targets)
+	)
+		throw new Error(
+			"Watch profile must contain a current targets array without unknown fields.",
+		);
+	const targetKeys = new Set<string>();
+	for (const raw of profile.targets) {
+		const target = record(raw);
+		if (
+			!target ||
+			!only(target, [
+				"kind",
+				"id",
+				"name",
+				"purpose",
+				"requireEnabled",
+				"checks",
+			]) ||
+			typeof target.kind !== "string" ||
+			!WATCH_TARGET_KINDS.has(target.kind as WatchTargetKind) ||
+			typeof target.id !== "string" ||
+			!/^[a-z0-9][a-z0-9._-]*$/i.test(target.id) ||
+			typeof target.name !== "string" ||
+			!target.name.trim() ||
+			typeof target.requireEnabled !== "boolean" ||
+			!Array.isArray(target.checks) ||
+			(target.purpose !== undefined && typeof target.purpose !== "string")
+		)
+			throw new Error("Watch profile contains an invalid target.");
+		const key = target.kind + ":" + target.id;
+		if (target.kind === "obsidian" && target.id !== "app")
+			throw new Error("Obsidian options use the app target ID.");
+		if (targetKeys.has(key))
+			throw new Error("Watch profile contains a duplicate target.");
+		targetKeys.add(key);
+		const paths = new Set<string>();
+		for (const rawCheck of target.checks) {
+			const check = record(rawCheck);
+			if (
+				!check ||
+				!only(check, [
+					"path",
+					"label",
+					"description",
+					"comparison",
+					"expected",
+					"settingsLabel",
+					"settingsChildLabel",
+					"settingsTab",
+					"booleanLabels",
+					"locatable",
+				]) ||
+				typeof check.path !== "string" ||
+				!check.path
+					.split(".")
+					.every(
+						(part) =>
+							part.trim() === part &&
+							part !== "" &&
+							!["__proto__", "constructor", "prototype"].includes(
+								part,
+							),
+					) ||
+				typeof check.label !== "string" ||
+				!check.label.trim() ||
+				typeof check.comparison !== "string" ||
+				!WATCH_COMPARISONS.has(check.comparison as WatchComparison)
+			)
+				throw new Error(
+					"Watch profile contains an invalid setting rule.",
+				);
+			if (paths.has(check.path))
+				throw new Error(
+					"Watch profile contains a duplicate setting rule.",
+				);
+			paths.add(check.path);
+			if (
+				(check.comparison === "equals" &&
+					check.expected === undefined) ||
+				(check.comparison === "one-of" &&
+					!Array.isArray(check.expected))
+			)
+				throw new Error("Watch rule requires a valid expected value.");
+			for (const field of [
+				"description",
+				"settingsLabel",
+				"settingsChildLabel",
+				"settingsTab",
+			])
+				if (
+					check[field] !== undefined &&
+					typeof check[field] !== "string"
+				)
+					throw new Error("Watch rule text is invalid.");
+			if (
+				check.locatable !== undefined &&
+				typeof check.locatable !== "boolean"
+			)
+				throw new Error("Watch rule navigation flag is invalid.");
+			if (
+				check.booleanLabels !== undefined &&
+				!normalizeBooleanLabels(check.booleanLabels)
+			)
+				throw new Error("Watch rule boolean labels are invalid.");
+		}
+	}
 	return {
 		schemaVersion: 3,
 		targets: normalizeWatchedTargets(profile?.targets),
@@ -169,55 +279,23 @@ export function normalizeWatchProfile(value: unknown): WatchProfileFile {
 }
 
 export interface RootBooksWorkspaceSettings {
-	schemaVersion: 6;
-	folderNoteNamingMode: "folder-notes" | "index" | "folder-name" | "custom";
-	customFolderNoteName: string;
-	rootNoteNamingMode: "folder-notes" | "index" | "folder-name" | "custom";
-	customRootNoteName: string;
-	rootWorkflowNoteName: string;
-	lastValidDateFormat: string;
-	optionalFilenameTimeFormat: string;
-	colorTabs: boolean;
-	showBookLabel: boolean;
+	schemaVersion: 7;
 	notifyOnAuditIssues: boolean;
 	exportWatchProfileOnStartup: boolean;
 	propertyPosition: "top" | "bottom";
 	propertyOrder: string[];
 	completeGlobalProperties: boolean;
 }
-
 export const DEFAULT_SETTINGS: RootBooksWorkspaceSettings = {
-	schemaVersion: 6,
-	folderNoteNamingMode: "folder-notes",
-	customFolderNoteName: "index",
-	rootNoteNamingMode: "index",
-	customRootNoteName: "index",
-	rootWorkflowNoteName: "index",
-	lastValidDateFormat: "DD.MM.YYYY",
-	optionalFilenameTimeFormat: "",
-	colorTabs: true,
-	showBookLabel: true,
+	schemaVersion: 7,
 	notifyOnAuditIssues: true,
 	exportWatchProfileOnStartup: false,
 	propertyPosition: "bottom",
 	propertyOrder: [],
 	completeGlobalProperties: false,
 };
-
-export interface BookPanelMetadata {
-	icon: string;
-	accent: string;
-}
-
-export interface BookRecord {
-	id: string;
-	name: string;
-	folderPath: string;
-	indexPath: string;
-	panel: BookPanelMetadata;
-}
-
 export interface IntegrationAudit {
+	unavailable?: string;
 	kind: WatchTargetKind;
 	id: string;
 	name: string;
@@ -262,4 +340,6 @@ export interface RuntimeCoordinatorState {
 	folderTitleSync: boolean;
 	sorting: boolean;
 	bookDecorations: boolean;
+	noteWorkflowProvider?: string;
+	bookAppearanceProvider?: string;
 }

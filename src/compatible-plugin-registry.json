@@ -1,0 +1,201 @@
+{
+  "contract": "compatible-plugin-registry/v1",
+  "registryVersion": 1,
+  "revision": 3,
+  "publishedOn": "2026-10-30",
+  "properties": [
+    {
+      "contract": "property-descriptor/v1",
+      "id": "exercise-preview-size-limit",
+      "key": "exercise-preview-size-limit",
+      "owner": {
+        "id": "exercise-preview-limit",
+        "version": 2
+      },
+      "description": "Maximum project size shown in exercise previews.",
+      "scope": "global",
+      "inheritance": "none",
+      "inheritanceRule": "Read only the global settings note; local occurrences never override it.",
+      "valueSchema": "contracts/exercise-preview-limit/v2/schema.json#/properties/exercise-preview-size-limit",
+      "missing": "consumer-default",
+      "invalid": "consumer-default",
+      "empty": "consumer-default",
+      "default": {
+        "kind": "value",
+        "value": "50 MB"
+      },
+      "permissions": {
+        "readers": "any-compatible-plugin",
+        "writers": "one-active-provider-per-host",
+        "explicitDelegation": true,
+        "backgroundWrites": "forbidden",
+        "defaultInsertion": "global-opt-in"
+      },
+      "editorHint": "text",
+      "aliases": []
+    },
+    {
+      "contract": "property-descriptor/v1",
+      "id": "sorting-spec",
+      "key": "sorting-spec",
+      "owner": {
+        "id": "custom-sort-adapter",
+        "version": 1
+      },
+      "description": "Order Obsidian files and Quartz navigation using SebastianMC’s sorting rules. Rules target folders. Configure Obsidian’s source-note filename to match your settings notes.",
+      "scope": "both-targeted",
+      "inheritance": "targeted",
+      "inheritanceRule": "Use upstream folder targeting and precedence, without merging or scalar inheritance. The schema checks string shape; the upstream parser validates grammar.",
+      "valueSchema": "contracts/custom-sort-adapter/v1/schema.json#/properties/sorting-spec",
+      "missing": "absent",
+      "invalid": "error",
+      "empty": "explicit-empty",
+      "default": {
+        "kind": "none"
+      },
+      "permissions": {
+        "readers": "any-compatible-plugin",
+        "writers": "one-active-provider-per-host",
+        "explicitDelegation": false,
+        "backgroundWrites": "forbidden",
+        "defaultInsertion": "never"
+      },
+      "editorHint": "multiline",
+      "aliases": []
+    }
+  ],
+  "providers": [
+    {
+      "id": "obsidian-exerciser",
+      "name": "Exerciser",
+      "host": "obsidian",
+      "classification": "organization",
+      "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+      "implements": {
+        "id": "exercise-preview-limit",
+        "version": 2
+      },
+      "propertyIds": ["exercise-preview-size-limit"],
+      "package": {
+        "version": "0.2.2",
+        "revision": "623492f9682b05ee7867a992966968911e692999"
+      },
+      "access": ["read"],
+      "installation": {
+        "kind": "obsidian-community",
+        "id": "exerciser",
+        "verification": {
+          "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+          "reviewedOn": "2026-10-27"
+        }
+      },
+      "verification": {
+        "reviewedOn": "2026-10-27",
+        "evidence": [
+          "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+          "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+        ],
+        "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+      }
+    },
+    {
+      "id": "quartz-exerciser",
+      "name": "Exerciser for Quartz",
+      "host": "quartz",
+      "classification": "organization",
+      "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+      "implements": {
+        "id": "exercise-preview-limit",
+        "version": 2
+      },
+      "propertyIds": ["exercise-preview-size-limit"],
+      "access": ["read"],
+      "package": {
+        "version": "0.3.0",
+        "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+      },
+      "installation": {
+        "kind": "quartz-github",
+        "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+        "verification": {
+          "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+          "reviewedOn": "2026-10-27"
+        }
+      },
+      "verification": {
+        "reviewedOn": "2026-10-27",
+        "evidence": [
+          "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+          "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+        ],
+        "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+      }
+    },
+    {
+      "id": "obsidian-custom-sort",
+      "name": "Custom File Explorer Sorting",
+      "host": "obsidian",
+      "classification": "third-party",
+      "repository": "https://github.com/SebastianMC/obsidian-custom-sort",
+      "implements": {
+        "id": "custom-sort-adapter",
+        "version": 1
+      },
+      "propertyIds": ["sorting-spec"],
+      "access": ["read"],
+      "package": {
+        "version": "3.2.0",
+        "revision": "6100b0c664988b08460c0b7312f77d98770fe3fa"
+      },
+      "installation": {
+        "kind": "obsidian-community",
+        "id": "custom-sort",
+        "verification": {
+          "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+          "reviewedOn": "2026-10-28"
+        }
+      },
+      "verification": {
+        "reviewedOn": "2026-10-28",
+        "evidence": [
+          "https://github.com/SebastianMC/obsidian-custom-sort/blob/6100b0c664988b08460c0b7312f77d98770fe3fa/src/main.ts",
+          "https://github.com/SebastianMC/obsidian-custom-sort/blob/6100b0c664988b08460c0b7312f77d98770fe3fa/src/settings.ts"
+        ],
+        "note": "Upstream-owned grammar reviewed from the pinned source. Source notes require the upstream plugin’s additional/index-note settings; no neutral-record reader or companion API is claimed. Community Directory mapping verified separately."
+      }
+    },
+    {
+      "id": "quartz-custom-sort",
+      "name": "Custom File Explorer Sorting for Quartz",
+      "host": "quartz",
+      "classification": "organization",
+      "repository": "https://github.com/obsidian-material-plugins/quartz-custom-file-explorer-sorting",
+      "implements": {
+        "id": "custom-sort-adapter",
+        "version": 1
+      },
+      "propertyIds": ["sorting-spec"],
+      "access": ["read"],
+      "package": {
+        "version": "0.14.2",
+        "revision": "9c509fc269da826764e3cf50a6e8f44b5d910bf1"
+      },
+      "installation": {
+        "kind": "quartz-github",
+        "source": "github:obsidian-material-plugins/quartz-custom-file-explorer-sorting",
+        "verification": {
+          "url": "https://github.com/obsidian-material-plugins/quartz-custom-file-explorer-sorting/blob/9c509fc269da826764e3cf50a6e8f44b5d910bf1/README.md",
+          "reviewedOn": "2026-10-28"
+        }
+      },
+      "verification": {
+        "reviewedOn": "2026-10-28",
+        "evidence": [
+          "https://github.com/obsidian-material-plugins/quartz-custom-file-explorer-sorting/blob/9c509fc269da826764e3cf50a6e8f44b5d910bf1/src/model.ts",
+          "https://github.com/obsidian-material-plugins/quartz-custom-file-explorer-sorting/blob/9c509fc269da826764e3cf50a6e8f44b5d910bf1/src/engine.ts"
+        ],
+        "note": "Reviewed the published source’s string-only property reader and pinned upstream parser mapping. The configurable specProperty defaults to sorting-spec. Grammar ownership remains upstream; navigation-sorting/v1 is a separate runtime capability."
+      }
+    }
+  ]
+}

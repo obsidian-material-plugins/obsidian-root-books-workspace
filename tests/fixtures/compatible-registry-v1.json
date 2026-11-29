@@ -1,0 +1,1278 @@
+{
+  "contract": "compatible-plugin-registry/v1",
+  "base": "providers/registry.json",
+  "cases": [
+    {
+      "id": "reviewed-pair",
+      "valid": true,
+      "changes": []
+    },
+    {
+      "id": "documentation-fallback",
+      "valid": true,
+      "changes": [
+        {
+          "path": ["providers", 0, "installation"],
+          "value": {
+            "kind": "documentation",
+            "url": "https://help.obsidian.md/Extending+Obsidian/Community+plugins"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown-transport",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["registryVersion"],
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "unknown-host",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "host"],
+          "value": "web"
+        }
+      ]
+    },
+    {
+      "id": "host-install-mismatch",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "host"],
+          "value": "quartz"
+        }
+      ]
+    },
+    {
+      "id": "unverified-obsidian-install",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "installation"],
+          "value": {
+            "kind": "obsidian-community",
+            "id": "exerciser"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-directory-evidence",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "installation", "verification", "url"],
+          "value": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin"
+        }
+      ]
+    },
+    {
+      "id": "install-source-mismatch",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 1, "installation", "source"],
+          "value": "github:someone/unreviewed-plugin"
+        }
+      ]
+    },
+    {
+      "id": "shell-source",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 1, "installation", "source"],
+          "value": "github:someone/plugin; echo unsafe"
+        }
+      ]
+    },
+    {
+      "id": "unpinned-install-verification",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 1, "installation", "verification", "url"],
+          "value": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/main/README.md"
+        }
+      ]
+    },
+    {
+      "id": "unknown-property",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "propertyIds"],
+          "value": ["unknown-setting"]
+        }
+      ]
+    },
+    {
+      "id": "wrong-owner-version",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "implements", "version"],
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "http-evidence",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "verification", "evidence"],
+          "value": ["http://github.com/owner/repo"]
+        }
+      ]
+    },
+    {
+      "id": "untrusted-domain",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "installation"],
+          "value": {
+            "kind": "documentation",
+            "url": "https://example.org/install"
+          }
+        }
+      ]
+    },
+    {
+      "id": "credentials-in-url",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "verification", "evidence"],
+          "value": ["https://password@github.com/owner/repo"]
+        }
+      ]
+    },
+    {
+      "id": "unpinned-evidence",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "verification", "evidence"],
+          "value": [
+            "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/main/src/config.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bad-review-date",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "verification", "reviewedOn"],
+          "value": "2026-02-30"
+        }
+      ]
+    },
+    {
+      "id": "review-after-snapshot",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "verification", "reviewedOn"],
+          "value": "2027-01-01"
+        }
+      ]
+    },
+    {
+      "id": "empty-verification-note",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 0, "verification", "note"],
+          "value": " "
+        }
+      ]
+    },
+    {
+      "id": "two-providers-same-id",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 1, "id"],
+          "value": "obsidian-exerciser"
+        }
+      ]
+    },
+    {
+      "id": "duplicate-property-id",
+      "valid": false,
+      "duplicate": "property",
+      "error": "Duplicate descriptor id"
+    },
+    {
+      "id": "two-owners-for-key",
+      "valid": false,
+      "duplicate": "owner",
+      "error": "Two owners"
+    },
+    {
+      "id": "reviewed-third-party",
+      "valid": true,
+      "duplicate": "third-party"
+    },
+    {
+      "id": "alias-claimed-by-second-key",
+      "valid": false,
+      "duplicate": "alias",
+      "error": "Two owners"
+    },
+    {
+      "id": "unprovided-property",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers"],
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "unknown-provider-command",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["providers", 1, "command"],
+          "value": "execute remote code"
+        }
+      ]
+    },
+    {
+      "id": "normalized-evidence-escapes-pin",
+      "valid": false,
+      "error": "pinned provider source",
+      "changes": [
+        {
+          "path": ["providers", 0, "verification", "evidence"],
+          "value": [
+            "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/%2e%2e/%2e%2e/main/src/config.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "normalized-install-evidence-escapes-pin",
+      "valid": false,
+      "error": "pinned evidence",
+      "changes": [
+        {
+          "path": ["providers", 1, "installation", "verification", "url"],
+          "value": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/%2e%2e/%2e%2e/main/README.md"
+        }
+      ]
+    },
+    {
+      "id": "per-note-only-providers",
+      "valid": true,
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runtime-only-providers",
+      "valid": true,
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        },
+        {
+          "path": ["capabilities", 0, "kind"],
+          "value": "runtime"
+        },
+        {
+          "path": ["capabilities", 0, "owner"],
+          "value": {
+            "id": "navigation-sorting",
+            "version": 1
+          }
+        },
+        {
+          "path": ["providers", 0, "implements"],
+          "value": {
+            "id": "navigation-sorting",
+            "version": 1
+          }
+        },
+        {
+          "path": ["providers", 1, "implements"],
+          "value": {
+            "id": "navigation-sorting",
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "capability-kind-must-match-contract",
+      "valid": false,
+      "error": "Capability kind differs",
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        },
+        {
+          "path": ["capabilities", 0, "kind"],
+          "value": "runtime"
+        }
+      ]
+    },
+    {
+      "id": "unknown-capability",
+      "valid": false,
+      "error": "Unknown capability",
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        },
+        {
+          "path": ["providers", 0, "capabilityIds"],
+          "value": ["missing"]
+        }
+      ]
+    },
+    {
+      "id": "wrong-capability-owner",
+      "valid": false,
+      "error": "Provider contract differs",
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        },
+        {
+          "path": ["providers", 0, "implements"],
+          "value": {
+            "id": "exercise-fence",
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "capability-duplicate-id",
+      "valid": false,
+      "error": "Duplicate capability",
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            },
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "capability-description-51-words",
+      "valid": false,
+      "error": "50 words",
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        },
+        {
+          "path": ["capabilities", 0, "description"],
+          "repeatWord": "word",
+          "count": 51
+        }
+      ]
+    },
+    {
+      "id": "capability-description-50-words",
+      "valid": true,
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        },
+        {
+          "path": ["capabilities", 0, "description"],
+          "repeatWord": "word",
+          "count": 50
+        }
+      ]
+    },
+    {
+      "id": "capability-cannot-invent-a-setting",
+      "valid": false,
+      "changes": [
+        {
+          "path": ["properties"],
+          "value": []
+        },
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        },
+        {
+          "path": ["providers"],
+          "value": [
+            {
+              "id": "obsidian-exerciser",
+              "name": "Exerciser",
+              "host": "obsidian",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "package": {
+                "version": "0.2.2",
+                "revision": "623492f9682b05ee7867a992966968911e692999"
+              },
+              "access": ["read"],
+              "installation": {
+                "kind": "obsidian-community",
+                "id": "exerciser",
+                "verification": {
+                  "url": "https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/obsidian-exerciser-plugin/blob/623492f9682b05ee7867a992966968911e692999/test/config.test.ts"
+                ],
+                "note": "Reviewed global preview-limit parser and fallback tests; verified Exerciser's ID and repository in the Community Directory. This provider currently reads the property; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            },
+            {
+              "id": "quartz-exerciser",
+              "name": "Exerciser for Quartz",
+              "host": "quartz",
+              "classification": "organization",
+              "repository": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin",
+              "implements": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "propertyIds": [],
+              "access": ["read"],
+              "package": {
+                "version": "0.3.0",
+                "revision": "dfd4ef56caed7b24b752398a2ee52f54de7d5d46"
+              },
+              "installation": {
+                "kind": "quartz-github",
+                "source": "github:obsidian-material-plugins/quartz-exerciser-plugin",
+                "verification": {
+                  "url": "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/README.md",
+                  "reviewedOn": "2026-10-27"
+                }
+              },
+              "verification": {
+                "reviewedOn": "2026-10-27",
+                "evidence": [
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/config.ts",
+                  "https://github.com/obsidian-material-plugins/quartz-exerciser-plugin/blob/dfd4ef56caed7b24b752398a2ee52f54de7d5d46/src/settings-note.ts"
+                ],
+                "note": "Reviewed parser, global-only reader and GitHub installation instructions at the pinned main revision. This includes changes after release v0.3.0; neutral convention reader is not yet implemented."
+              },
+              "capabilityIds": ["exercise-project-authoring"]
+            }
+          ]
+        },
+        {
+          "path": ["capabilities", 0, "key"],
+          "value": "dummy-setting"
+        }
+      ]
+    },
+    {
+      "id": "provider-must-offer-something",
+      "valid": false,
+      "error": "at least one property or capability",
+      "changes": [
+        {
+          "path": ["providers", 0, "propertyIds"],
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "unprovided-capability",
+      "valid": false,
+      "error": "Every capability needs",
+      "changes": [
+        {
+          "path": ["capabilities"],
+          "value": [
+            {
+              "id": "exercise-project-authoring",
+              "name": "Exercise projects",
+              "description": "Recognize exercise manifests and their project files without a shared settings key.",
+              "owner": {
+                "id": "exercise-manifest",
+                "version": 1
+              },
+              "kind": "per-note"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1127 @@
+{
+  "catalog": {
+    "catalogVersion": 1,
+    "contracts": [
+      {
+        "id": "settings-note-convention",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "draft",
+            "specification": "contracts/settings-note-convention/v1/README.md",
+            "schema": "contracts/settings-note-convention/v1/schema.json",
+            "fixtures": "fixtures/settings-note-convention/v1/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "property-descriptor",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "draft",
+            "specification": "contracts/property-descriptor/v1/README.md",
+            "schema": "contracts/property-descriptor/v1/schema.json",
+            "fixtures": "fixtures/property-descriptor/v1/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "compatible-plugin-registry",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "draft",
+            "specification": "contracts/compatible-plugin-registry/v1/README.md",
+            "schema": "contracts/compatible-plugin-registry/v1/schema.json",
+            "fixtures": "fixtures/compatible-plugin-registry/v1/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "book-structure",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "deprecated",
+            "specification": "contracts/book-structure/v1/README.md",
+            "fixtures": "fixtures/book-structure/v1/cases.json"
+          },
+          {
+            "version": 2,
+            "status": "active",
+            "specification": "contracts/book-structure/v2/README.md",
+            "schema": "contracts/book-structure/v2/schema.json",
+            "fixtures": "fixtures/book-structure/v2/cases.json"
+          },
+          {
+            "version": 3,
+            "status": "draft",
+            "specification": "contracts/book-structure/v3/README.md",
+            "fixtures": "fixtures/book-structure/v3/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "book-appearance",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "deprecated",
+            "specification": "contracts/book-appearance/v1/README.md",
+            "schema": "contracts/book-appearance/v1/schema.json",
+            "fixtures": "fixtures/book-appearance/v1/cases.json"
+          },
+          {
+            "version": 2,
+            "status": "active",
+            "specification": "contracts/book-appearance/v2/README.md",
+            "schema": "contracts/book-appearance/v2/schema.json",
+            "fixtures": "fixtures/book-appearance/v2/cases.json",
+            "frontmatter": [
+              {
+                "key": "panel",
+                "scope": "local",
+                "aliases": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "navigation-sorting",
+        "kind": "runtime-capability",
+        "versions": [
+          {
+            "version": 1,
+            "status": "active",
+            "specification": "contracts/navigation-sorting/v1/README.md",
+            "fixtures": "fixtures/navigation-sorting/v1/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "exercise-fence",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "active",
+            "specification": "contracts/exercise-fence/v1/README.md",
+            "schema": "contracts/exercise-fence/v1/schema.json",
+            "fixtures": "fixtures/exercise-fence/v1/cases.json"
+          },
+          {
+            "version": 2,
+            "status": "draft",
+            "specification": "contracts/exercise-fence/v2/README.md",
+            "schema": "contracts/exercise-fence/v2/schema.json",
+            "fixtures": "fixtures/exercise-fence/v2/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "exercise-manifest",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "active",
+            "specification": "contracts/exercise-manifest/v1/README.md",
+            "schema": "contracts/exercise-manifest/v1/schema.json",
+            "fixtures": "fixtures/exercise-manifest/v1/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "exercise-preview-limit",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "deprecated",
+            "specification": "contracts/exercise-preview-limit/v1/README.md",
+            "schema": "contracts/exercise-preview-limit/v1/schema.json",
+            "fixtures": "fixtures/exercise-preview-limit/v1/cases.json"
+          },
+          {
+            "version": 2,
+            "status": "active",
+            "specification": "contracts/exercise-preview-limit/v2/README.md",
+            "frontmatter": [
+              {
+                "key": "exercise-preview-size-limit",
+                "scope": "global",
+                "aliases": []
+              }
+            ],
+            "schema": "contracts/exercise-preview-limit/v2/schema.json",
+            "fixtures": "fixtures/exercise-preview-limit/v2/cases.json"
+          },
+          {
+            "version": 3,
+            "status": "draft",
+            "specification": "contracts/exercise-preview-limit/v3/README.md",
+            "frontmatter": [
+              {
+                "key": "exercise-preview-size-limit",
+                "scope": "global",
+                "aliases": []
+              }
+            ],
+            "schema": "contracts/exercise-preview-limit/v3/schema.json",
+            "fixtures": "fixtures/exercise-preview-limit/v3/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "companion-integration",
+        "kind": "runtime-capability",
+        "versions": [
+          {
+            "version": 1,
+            "status": "draft",
+            "specification": "contracts/companion-integration/v1/README.md",
+            "fixtures": "fixtures/companion-integration/v1/cases.json"
+          }
+        ]
+      },
+      {
+        "id": "note-workflow",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "draft",
+            "specification": "contracts/note-workflow/v1/README.md",
+            "schema": "contracts/note-workflow/v1/schema.json",
+            "fixtures": "fixtures/note-workflow/v1/cases.json",
+            "frontmatter": [
+              {
+                "key": "template-date-format",
+                "scope": "global",
+                "aliases": []
+              },
+              {
+                "key": "add-date-to-new-notes",
+                "scope": "both-inherited",
+                "aliases": []
+              },
+              {
+                "key": "new-note-template",
+                "scope": "both-inherited",
+                "aliases": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "custom-sort-adapter",
+        "kind": "document",
+        "versions": [
+          {
+            "version": 1,
+            "status": "draft",
+            "specification": "contracts/custom-sort-adapter/v1/README.md",
+            "schema": "contracts/custom-sort-adapter/v1/schema.json",
+            "fixtures": "fixtures/custom-sort-adapter/v1/cases.json",
+            "frontmatter": [
+              {
+                "key": "sorting-spec",
+                "scope": "both-targeted",
+                "aliases": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "schemas": {
+    "contracts/settings-note-convention/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/settings-note-convention/v1/schema.json",
+      "type": "object",
+      "required": ["contract", "globalNote", "localNotePattern"],
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "settings-note-convention/v1"
+        },
+        "globalNote": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/noteName"
+            },
+            {
+              "not": {
+                "pattern": "[{}]"
+              }
+            }
+          ]
+        },
+        "localNotePattern": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/noteName"
+            },
+            {
+              "pattern": "^(?:[^{}]|\\{\\{folder_name\\}\\})+$(?![\\s\\S])"
+            },
+            {
+              "not": {
+                "pattern": "\\{\\{folder_name\\}\\}.*\\{\\{folder_name\\}\\}"
+              }
+            }
+          ]
+        }
+      },
+      "$defs": {
+        "noteName": {
+          "type": "string",
+          "pattern": "^(?!(?:[Cc][Oo][Nn]|[Pp][Rr][Nn]|[Aa][Uu][Xx]|[Nn][Uu][Ll]|[Cc][Oo][Mm][1-9]|[Ll][Pp][Tt][1-9])(?:\\.|$))(?!\\.\\.?\\.md$)(?!.*[ .]\\.md$)[^\\\\/:*?\"<>|\\u0000-\\u001f\\u007f]+\\.md$(?![\\s\\S])"
+        }
+      }
+    },
+    "contracts/property-descriptor/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/property-descriptor/v1/schema.json",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "id",
+        "key",
+        "owner",
+        "description",
+        "scope",
+        "inheritance",
+        "inheritanceRule",
+        "valueSchema",
+        "missing",
+        "invalid",
+        "empty",
+        "default",
+        "permissions",
+        "editorHint",
+        "aliases"
+      ],
+      "properties": {
+        "contract": {
+          "const": "property-descriptor/v1"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "key": {
+          "$ref": "#/$defs/id"
+        },
+        "owner": {
+          "$ref": "#/$defs/contractReference"
+        },
+        "description": {
+          "$ref": "#/$defs/plainText"
+        },
+        "scope": {
+          "enum": ["global", "local", "both-inherited", "both-targeted"]
+        },
+        "inheritance": {
+          "enum": ["none", "replace", "merge", "targeted"]
+        },
+        "inheritanceRule": {
+          "$ref": "#/$defs/plainText"
+        },
+        "valueSchema": {
+          "type": "string",
+          "pattern": "^contracts/[a-z0-9-]+/v[1-9][0-9]*/schema\\.json(?:#(?:/[^\\s]*)?)?$(?![\\s\\S])"
+        },
+        "missing": {
+          "enum": ["consumer-default", "inherit", "absent", "error"]
+        },
+        "invalid": {
+          "enum": ["consumer-default", "inherit", "ignore", "error"]
+        },
+        "empty": {
+          "enum": [
+            "consumer-default",
+            "inherit",
+            "explicit-empty",
+            "ignore",
+            "error"
+          ]
+        },
+        "default": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "value"],
+              "properties": {
+                "kind": {
+                  "const": "value"
+                },
+                "value": {}
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": {
+                  "enum": ["consumer-defined", "none"]
+                }
+              }
+            }
+          ]
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "readers",
+            "writers",
+            "explicitDelegation",
+            "backgroundWrites",
+            "defaultInsertion"
+          ],
+          "properties": {
+            "readers": {
+              "const": "any-compatible-plugin"
+            },
+            "writers": {
+              "const": "one-active-provider-per-host"
+            },
+            "explicitDelegation": {
+              "type": "boolean"
+            },
+            "backgroundWrites": {
+              "enum": ["forbidden", "owner-only"]
+            },
+            "defaultInsertion": {
+              "enum": ["never", "global-opt-in"]
+            }
+          }
+        },
+        "editorHint": {
+          "enum": ["text", "boolean", "number", "multiline", "read-only"]
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "scope", "mode", "conflict"],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/id"
+              },
+              "scope": {
+                "enum": ["global", "local"]
+              },
+              "mode": {
+                "const": "read-only-migration"
+              },
+              "conflict": {
+                "const": "report"
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "enum": ["global", "local"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "inheritance": {
+                "const": "none"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "both-inherited"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "inheritance": {
+                "enum": ["replace", "merge"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "both-targeted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "inheritance": {
+                "const": "targeted"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "enum": ["global", "local", "both-targeted"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "missing": {
+                "not": {
+                  "const": "inherit"
+                }
+              },
+              "invalid": {
+                "not": {
+                  "const": "inherit"
+                }
+              },
+              "empty": {
+                "not": {
+                  "const": "inherit"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "local"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "permissions": {
+                "properties": {
+                  "defaultInsertion": {
+                    "const": "never"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "$defs": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$(?![\\s\\S])"
+        },
+        "plainText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "^[^<>`\\r\\n]+$(?![\\s\\S])"
+        },
+        "contractReference": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "version"],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "contracts/compatible-plugin-registry/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/compatible-plugin-registry/v1/schema.json",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "registryVersion",
+        "revision",
+        "publishedOn",
+        "properties",
+        "providers"
+      ],
+      "properties": {
+        "contract": {
+          "const": "compatible-plugin-registry/v1"
+        },
+        "registryVersion": {
+          "const": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "publishedOn": {
+          "$ref": "#/$defs/date"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "../../property-descriptor/v1/schema.json"
+          }
+        },
+        "providers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/provider"
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/capability"
+          }
+        }
+      },
+      "$defs": {
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$(?![\\s\\S])"
+        },
+        "https": {
+          "type": "string",
+          "pattern": "^https://(?:github\\.com|raw\\.githubusercontent\\.com|docs\\.obsidian\\.md|help\\.obsidian\\.md)/[^\\s]+$(?![\\s\\S])"
+        },
+        "verified": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "reviewedOn"],
+          "properties": {
+            "url": {
+              "$ref": "#/$defs/https"
+            },
+            "reviewedOn": {
+              "$ref": "#/$defs/date"
+            }
+          }
+        },
+        "provider": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name",
+            "host",
+            "classification",
+            "repository",
+            "implements",
+            "propertyIds",
+            "access",
+            "package",
+            "installation",
+            "verification"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "../../property-descriptor/v1/schema.json#/$defs/id"
+            },
+            "name": {
+              "$ref": "../../property-descriptor/v1/schema.json#/$defs/plainText"
+            },
+            "host": {
+              "enum": ["obsidian", "quartz"]
+            },
+            "classification": {
+              "enum": ["organization", "third-party"]
+            },
+            "repository": {
+              "type": "string",
+              "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+            },
+            "implements": {
+              "$ref": "../../property-descriptor/v1/schema.json#/$defs/contractReference"
+            },
+            "propertyIds": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "../../property-descriptor/v1/schema.json#/$defs/id"
+              }
+            },
+            "access": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": ["read", "write"]
+              }
+            },
+            "package": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "revision"],
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?$(?![\\s\\S])"
+                },
+                "revision": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{40}$(?![\\s\\S])"
+                }
+              }
+            },
+            "installation": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "id", "verification"],
+                  "properties": {
+                    "kind": {
+                      "const": "obsidian-community"
+                    },
+                    "id": {
+                      "$ref": "../../property-descriptor/v1/schema.json#/$defs/id"
+                    },
+                    "verification": {
+                      "$ref": "#/$defs/verified"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "source", "verification"],
+                  "properties": {
+                    "kind": {
+                      "const": "quartz-github"
+                    },
+                    "source": {
+                      "type": "string",
+                      "pattern": "^github:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+                    },
+                    "verification": {
+                      "$ref": "#/$defs/verified"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "url"],
+                  "properties": {
+                    "kind": {
+                      "const": "documentation"
+                    },
+                    "url": {
+                      "$ref": "#/$defs/https"
+                    }
+                  }
+                }
+              ]
+            },
+            "verification": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["reviewedOn", "evidence", "note"],
+              "properties": {
+                "reviewedOn": {
+                  "$ref": "#/$defs/date"
+                },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/$defs/https"
+                  }
+                },
+                "note": {
+                  "$ref": "../../property-descriptor/v1/schema.json#/$defs/plainText"
+                }
+              }
+            },
+            "capabilityIds": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "../../property-descriptor/v1/schema.json#/$defs/id"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "host": {
+                    "const": "obsidian"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "installation": {
+                    "properties": {
+                      "kind": {
+                        "enum": ["obsidian-community", "documentation"]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "host": {
+                    "const": "quartz"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "installation": {
+                    "properties": {
+                      "kind": {
+                        "enum": ["quartz-github", "documentation"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "capability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "description", "owner", "kind"],
+          "properties": {
+            "id": {
+              "$ref": "../../property-descriptor/v1/schema.json#/$defs/id"
+            },
+            "name": {
+              "$ref": "../../property-descriptor/v1/schema.json#/$defs/plainText"
+            },
+            "description": {
+              "$ref": "../../property-descriptor/v1/schema.json#/$defs/plainText"
+            },
+            "owner": {
+              "$ref": "../../property-descriptor/v1/schema.json#/$defs/contractReference"
+            },
+            "kind": {
+              "enum": ["per-note", "runtime"]
+            }
+          }
+        }
+      }
+    },
+    "contracts/book-structure/v2/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/book-structure/v2/schema.json",
+      "type": "object",
+      "required": ["contract", "globalNote", "localNotePattern"],
+      "properties": {
+        "contract": {
+          "const": "book-structure/v2"
+        },
+        "globalNote": {
+          "$ref": "#/$defs/noteName"
+        },
+        "localNotePattern": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/noteName"
+            },
+            {
+              "pattern": "^(?!.*\\{\\{folder_name\\}\\}.*\\{\\{folder_name\\}\\}).*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "$defs": {
+        "noteName": {
+          "type": "string",
+          "pattern": "^(?!\\.\\.?\\.md$)(?!.*[ .]\\.md$)[^\\\\/:*?\"<>|\\u0000-\\u001f]+\\.md$"
+        }
+      }
+    },
+    "contracts/book-appearance/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/book-appearance/v1/schema.json",
+      "type": "object",
+      "required": ["panel"],
+      "properties": {
+        "panel": {
+          "type": "object",
+          "required": ["icon", "accent"],
+          "properties": {
+            "icon": {
+              "type": "string",
+              "pattern": "^lucide:[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "contracts/book-appearance/v2/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/book-appearance/v2/schema.json",
+      "type": "object",
+      "required": ["panel"],
+      "properties": {
+        "panel": {
+          "type": "string",
+          "pattern": "^(?:icon: lucide:[a-z0-9]+(?:-[a-z0-9]+)*\\naccent: (?:#[0-9a-fA-F]{6}|\"#[0-9a-fA-F]{6}\"|'#[0-9a-fA-F]{6}')|accent: (?:#[0-9a-fA-F]{6}|\"#[0-9a-fA-F]{6}\"|'#[0-9a-fA-F]{6}')\\nicon: lucide:[a-z0-9]+(?:-[a-z0-9]+)*)\\n?$(?![\\s\\S])"
+        }
+      },
+      "additionalProperties": true
+    },
+    "contracts/exercise-fence/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/exercise-fence/v1/schema.json",
+      "type": "object",
+      "required": ["exercise"],
+      "properties": {
+        "exercise": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
+        },
+        "layout": {
+          "enum": ["ide", "dropdown"]
+        },
+        "entrypoint": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "word-wrap": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "$defs": {
+        "relativePath": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)[^\\\\]+$"
+        }
+      }
+    },
+    "contracts/exercise-manifest/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/exercise-manifest/v1/schema.json",
+      "type": "object",
+      "required": ["version"],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "files": {
+          "type": "object",
+          "properties": {
+            "hide-from-preview": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "exclude-from-quartz": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "ignore-size-limit": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputs": {
+          "type": "array"
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "annotations": {
+          "type": "array"
+        }
+      },
+      "additionalProperties": false
+    },
+    "contracts/exercise-preview-limit/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/exercise-preview-limit/v1/schema.json",
+      "type": "object",
+      "properties": {
+        "exercise-preview-size-limit": {
+          "oneOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*\\d+(?:\\.\\d+)?\\s*(?:[Kk][Bb]|[Mm][Bb]|[Gg][Bb])\\s*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "contracts/exercise-preview-limit/v2/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/exercise-preview-limit/v2/schema.json",
+      "type": "object",
+      "properties": {
+        "exercise-preview-size-limit": {
+          "oneOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?=[\\d.]*[1-9])\\d+(?:\\.\\d+)?\\s*(?:[Kk][Bb]|[Mm][Bb]|[Gg][Bb])\\s*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "contracts/exercise-preview-limit/v3/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/exercise-preview-limit/v3/schema.json",
+      "type": "object",
+      "properties": {
+        "exercise-preview-size-limit": {
+          "oneOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?=[\\d.]*[1-9])\\d+(?:\\.\\d+)?\\s*(?:[Kk][Bb]|[Mm][Bb]|[Gg][Bb])\\s*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "contracts/note-workflow/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/note-workflow/v1/schema.json",
+      "type": "object",
+      "properties": {
+        "template-date-format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "add-date-to-new-notes": {
+          "type": "boolean"
+        },
+        "new-note-template": {
+          "type": "string",
+          "pattern": "^(?:|\\[\\[[^\\]\\r\\n]+\\]\\])$(?![\\s\\S])"
+        }
+      },
+      "additionalProperties": true,
+      "$defs": {
+        "global": {
+          "$ref": "#"
+        },
+        "local": {
+          "allOf": [
+            {
+              "$ref": "#"
+            },
+            {
+              "properties": {
+                "template-date-format": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    "contracts/custom-sort-adapter/v1/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/custom-sort-adapter/v1/schema.json",
+      "type": "object",
+      "properties": {
+        "sorting-spec": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "contracts/exercise-fence/v2/schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://github.com/obsidian-material-plugins/plugin-contracts/contracts/exercise-fence/v2/schema.json",
+      "type": "object",
+      "required": ["exercise"],
+      "properties": {
+        "exercise": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
+        },
+        "entrypoint": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "word-wrap": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "$defs": {
+        "relativePath": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)[^\\\\]+$"
+        }
+      }
+    }
+  }
+}

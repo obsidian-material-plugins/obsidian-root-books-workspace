@@ -1,13 +1,17 @@
 # Root Books Toolkit slim-down
 
+Historical task record. Follow the current
+[architecture contract](../../instructions/architecture.instructions.md) and
+repository `AGENTS.md` for active behavior, authorization and release rules.
+
 ## Objective
 
 Keep Root Books Toolkit focused on the first-level-folder book workflow and
 move generic companion installation, enablement, version pinning, and selected
 settings application to Community Install Manager in the canonical thesis
-template. Release compatible Root Books ecosystem versions together, update
-the canonical template first, then synchronize its GitLab fork with identical
-Obsidian settings.
+template. Release implementations independently against shared contracts, test
+the canonical template first, then synchronize approved changes downstream while
+preserving fork-owned content and configuration.
 
 ## Non-negotiable product boundary
 
@@ -116,7 +120,7 @@ and the retired `book-tabs:` mapping.
 ## Deferred follow-up (separate prompt)
 
 - [ ] As the final follow-up, study the fork-exclusion system in
-      `C:\Users\Admin\git-projects\course material site generator\quartz-for-gitlab-template`
+      the `quartz-for-gitlab-template` repository
       and adapt the same capability to the thesis template monorepo. It must let
       each fork exclude selected template-owned Obsidian folders from template
       synchronization, so incidental template folders cannot leak into that

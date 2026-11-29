@@ -1,0 +1,121 @@
+[
+  {
+    "contract": "property-descriptor/v1",
+    "id": "template-date-format",
+    "key": "template-date-format",
+    "owner": {
+      "id": "note-workflow",
+      "version": 1
+    },
+    "description": "Filename date format for inherited note creation. Timestamp storage uses Date Manager preferences separately.",
+    "scope": "global",
+    "inheritance": "none",
+    "inheritanceRule": "Read only in the declared note scope.",
+    "valueSchema": "contracts/note-workflow/v1/schema.json#/properties/template-date-format",
+    "missing": "consumer-default",
+    "invalid": "error",
+    "empty": "error",
+    "default": {
+      "kind": "value",
+      "value": "DD.MM.YYYY"
+    },
+    "permissions": {
+      "readers": "any-compatible-plugin",
+      "writers": "one-active-provider-per-host",
+      "explicitDelegation": false,
+      "backgroundWrites": "forbidden",
+      "defaultInsertion": "global-opt-in"
+    },
+    "editorHint": "text",
+    "aliases": []
+  },
+  {
+    "contract": "property-descriptor/v1",
+    "id": "add-date-to-new-notes",
+    "key": "add-date-to-new-notes",
+    "owner": {
+      "id": "note-workflow",
+      "version": 1
+    },
+    "description": "Add a date prefix to new ordinary notes, with nearest local override under the same key.",
+    "scope": "both-inherited",
+    "inheritance": "replace",
+    "inheritanceRule": "Nearest local value replaces the global fallback; absent values inherit.",
+    "valueSchema": "contracts/note-workflow/v1/schema.json#/properties/add-date-to-new-notes",
+    "missing": "inherit",
+    "invalid": "error",
+    "empty": "error",
+    "default": {
+      "kind": "value",
+      "value": false
+    },
+    "permissions": {
+      "readers": "any-compatible-plugin",
+      "writers": "one-active-provider-per-host",
+      "explicitDelegation": false,
+      "backgroundWrites": "forbidden",
+      "defaultInsertion": "global-opt-in"
+    },
+    "editorHint": "boolean",
+    "aliases": []
+  },
+  {
+    "contract": "property-descriptor/v1",
+    "id": "new-note-template",
+    "key": "new-note-template",
+    "owner": {
+      "id": "note-workflow",
+      "version": 1
+    },
+    "description": "Apply the nearest inherited Markdown template to new ordinary notes. An empty local value stops inheritance.",
+    "scope": "both-inherited",
+    "inheritance": "replace",
+    "inheritanceRule": "Nearest local value replaces the global fallback; absent values inherit.",
+    "valueSchema": "contracts/note-workflow/v1/schema.json#/properties/new-note-template",
+    "missing": "inherit",
+    "invalid": "error",
+    "empty": "explicit-empty",
+    "default": {
+      "kind": "value",
+      "value": ""
+    },
+    "permissions": {
+      "readers": "any-compatible-plugin",
+      "writers": "one-active-provider-per-host",
+      "explicitDelegation": false,
+      "backgroundWrites": "forbidden",
+      "defaultInsertion": "global-opt-in"
+    },
+    "editorHint": "text",
+    "aliases": []
+  },
+  {
+    "contract": "property-descriptor/v1",
+    "id": "panel",
+    "key": "panel",
+    "owner": {
+      "id": "book-appearance",
+      "version": 2
+    },
+    "description": "Portable book icon and accent, edited by Book Settings and rendered by Quartz Root Books Workspace.",
+    "scope": "local",
+    "inheritance": "none",
+    "inheritanceRule": "Read only in the declared note scope.",
+    "valueSchema": "contracts/book-appearance/v2/schema.json#/properties/panel",
+    "missing": "absent",
+    "invalid": "error",
+    "empty": "error",
+    "default": {
+      "kind": "none"
+    },
+    "permissions": {
+      "readers": "any-compatible-plugin",
+      "writers": "one-active-provider-per-host",
+      "explicitDelegation": false,
+      "backgroundWrites": "forbidden",
+      "defaultInsertion": "never"
+    },
+    "editorHint": "multiline",
+    "aliases": []
+  }
+]

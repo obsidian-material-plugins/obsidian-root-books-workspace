@@ -9,11 +9,14 @@ applyTo: "**"
 This project implements the following independently versioned contracts from
 `obsidian-material-plugins/plugin-contracts`:
 
-- `book-structure/v2` (writes the portable convention record and previews source-note renames)
-- `book-appearance/v2` (reads the v1 panel mapping during migration)
+- `settings-note-convention/v1` (current neutral reader only)
+- `companion-integration/v1` (optional service handoff and filename-write gate)
 
-The Quartz counterpart is
-`obsidian-material-plugins/quartz-root-books-workspace`. Optional navigation
+The shared book contracts are rendered on Quartz by
+`obsidian-material-plugins/quartz-root-books-workspace`; Book Settings is their
+standalone Obsidian appearance/naming owner when active. Quartz Workspace Sync
+is the optional coordinator without domain fallback engines; do not infer a new
+Quartz coordinator plugin from the source-folder rename. Optional navigation
 sorting is provided by
 `obsidian-material-plugins/quartz-custom-file-explorer-sorting` through its own
 runtime capability. Every package releases independently. A contract change

@@ -113,6 +113,7 @@ export function recommendationIssues(
 
 export function watchAuditIssueKeys(audit: IntegrationAudit): string[] {
 	const prefix = `${audit.kind}:${audit.id}`;
+	if (audit.unavailable) return [`${prefix}:unavailable`];
 	if (!audit.installed) return [`${prefix}:not-installed`];
 	const keys: string[] = [];
 	if (audit.requireEnabled && !audit.enabled) keys.push(`${prefix}:disabled`);

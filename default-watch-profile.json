@@ -224,11 +224,11 @@
         },
         {
           "path": "filterRules",
-          "label": "Templates and root notes are skipped",
-          "description": "Template files and root-level workflow notes should not receive ordinary note timestamps.",
+          "label": "Templates, root notes and exercise source are skipped",
+          "description": "Template files, root-level workflow notes and Exerciser project source should not receive ordinary note timestamps.",
           "settingsLabel": "Files and folders to skip",
           "comparison": "equals",
-          "expected": "templates/\n./*"
+          "expected": "templates/\n./*\nassets/exercises/"
         },
         {
           "path": "enableAutoPopulateCache",

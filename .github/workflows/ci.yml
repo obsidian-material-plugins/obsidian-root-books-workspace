@@ -3,30 +3,15 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["[0-9]*"]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   verify:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npm run bundle
-
-  release:
-    if: github.ref_type == 'tag'
-    needs: [verify]
-    runs-on: ubuntu-latest
-    permissions:
-      attestations: write
-      contents: write
-      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,34 +20,69 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Verify release source and version
+      - name: Verify release identity and branch provenance
+        if: github.ref_type == 'tag'
         shell: bash
+        env:
+          RELEASE_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          git fetch origin main
-          git merge-base --is-ancestor HEAD origin/main
-          package_version="$(node -p "require('./package.json').version")"
-          manifest_version="$(node -p "require('./manifest.json').version")"
-          if [ "$GITHUB_REF_NAME" != "$package_version" ] || [ "$package_version" != "$manifest_version" ]; then
-            echo "::error::Tag, package version, and manifest version must match exactly"
-            exit 1
-          fi
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict')
+          const pkg = require('./package.json')
+          const manifest = require('./manifest.json')
+          const versions = require('./versions.json')
+          const tag = process.env.RELEASE_TAG
+          const version = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+          assert.match(tag, version, 'Use an exact numeric release tag.')
+          assert.equal(pkg.name, 'obsidian-root-books-workspace')
+          assert.equal(manifest.id, 'root-books-workspace')
+          assert.equal(pkg.version, tag, 'Tag and package version must agree.')
+          assert.equal(manifest.version, tag, 'Tag and manifest version must agree.')
+          assert.match(manifest.minAppVersion, version, 'Declare an exact minimum host version.')
+          assert.equal(versions[tag], manifest.minAppVersion, 'Declare the matching minimum host version in versions.json.')
+          NODE
+          git check-ref-format "refs/heads/$RELEASE_BRANCH"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          git merge-base --is-ancestor HEAD "refs/remotes/origin/$RELEASE_BRANCH"
+          test -z "$(git status --porcelain --untracked-files=all)"
       - run: npm ci
-      - run: npm run build
+      - run: npm run bundle
+      - run: npm run check
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: plugin-release
+          path: |
+            main.js
+            manifest.json
+            styles.css
+          if-no-files-found: error
+
+  draft:
+    if: github.ref_type == 'tag'
+    needs: [verify]
+    runs-on: ubuntu-latest
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-release
       - name: Attest release assets
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest@v4
         with:
           subject-path: |
             main.js
             manifest.json
             styles.css
-      - name: Create GitHub release with Obsidian assets
+      - name: Create draft for review
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
         shell: bash
-        run: |
-          assets=(main.js manifest.json styles.css)
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
-          fi
+        run: gh release create "$RELEASE_TAG" main.js manifest.json styles.css --verify-tag --draft --generate-notes --title "$RELEASE_TAG"
